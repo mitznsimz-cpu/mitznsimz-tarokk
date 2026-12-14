@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!--CSP-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <!--ICONS-->
@@ -254,18 +255,23 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 <div id="modal"></div>
 <div id="zoom" hidden data-act="unzoom"></div>
 <script>
-/* Card art hook: supply image URLs (or data: URIs) to replace the drawn faces.
+/* Card art hook: supply base64 data: URIs (PNG, JPEG, WebP or GIF) to replace the drawn faces.
    Keys: 'back', 'T1'..'T21', 'T22' (skíz), and suit cards like 'HK','HQ','HC','HJ','HX' (X = ace/ten).
-   Any card without an image falls back to the drawn design. */
+   Anything else (web addresses, SVG) is ignored, and any card without an image keeps the drawn design. */
 window.TAROKK_ART = window.TAROKK_ART || {};
 </script>
 <script>/*ENGINE*/</script>
 <script>/*AI*/</script>
+<script>/*STORE*/</script>
 <script>/*ART*/</script>
 <script>
 'use strict';
-const E = window.TarokkEngine, AI = window.TarokkAI, ART = window.TAROKK_ART;
-const KEY = 'msTarokk.v1';
+const E = window.TarokkEngine, AI = window.TarokkAI, S = window.TarokkStore;
+// pictures: only base64 PNG/JPEG/WebP/GIF data, which has no quotes or brackets to break out with
+const IMG_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const okPic = u => typeof u === 'string' && u.length <= 400000 && IMG_RE.test(u);
+const ART = Object.fromEntries(Object.entries(window.TAROKK_ART || {}).filter(([k, v]) => /^(back|T\d{1,2}|[HDCS][KQCJX])$/.test(k) && okPic(v)));
+const KEY = S.KEYS.state;
 const SPEEDS = { relaxed: 1.5, normal: 1, fast: 0.45 };
 const LEVEL_NAMES = { novice: 'Novice', intermediate: 'Intermediate', seasoned: 'Seasoned', pro: 'Pro' };
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -274,24 +280,24 @@ const ui = {
   sel: [], err: '', annSel: { declare: 0, bonuses: [], kontras: [] },
   showTrick: null, collecting: false, timer: null, modal: null,
   bubbles: {}, logSeen: 0, anim: null, intro: false, dealtHand: 0, fx: null, tut: null, mainM: null, learned: {}, coach: { curKey: null, cur: null }, hintKey: null, hideKey: null,
-  prefs: { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true, levels: [null, 'intermediate', 'intermediate', 'intermediate'], names: [null, null, null, null] },
+  prefs: S.defaultPrefs(),
 };
 
 // ---------- persistence ----------
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ m: ui.tut ? ui.mainM : M, prefs: ui.prefs, learned: ui.learned })); } catch (e) {} }
+// Saved data is rebuilt, not trusted: another page on the same address could have written it.
 function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s && s.prefs) ui.prefs = Object.assign(ui.prefs, s.prefs);
-    if (s && s.learned) ui.learned = s.learned;
-    if (s && s.m && s.m.v === 2 && s.m.hand && s.m.levels) return s.m;
-  } catch (e) {}
-  return null;
+  let raw = null;
+  try { S.migrate(localStorage); raw = localStorage.getItem(KEY); } catch (e) {}
+  const s = S.rebuildSave(S.parse(raw), E, LESSONS.length);
+  ui.prefs = s.prefs;
+  ui.learned = s.learned;
+  return s.m;
 }
 
 // ---------- helpers ----------
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = p => M.names[p];
 // a name short enough for table headings and labels (full name in the tooltip)
 function shortN(p, max = 14) {
@@ -309,12 +315,7 @@ const initial = n => (Array.from(n)[0] || '?').toUpperCase();
 // Any player can be renamed (not in the tutorial, whose scripts name them). Custom names live in
 // prefs.names and carry over to new games; M.baseNames keeps this game's defaults. Your own name
 // (seat 0) only labels you: messages still say "You".
-const NAME_MAX = 48;
-function cleanName(s) {
-  // letters (any alphabet), numbers, spaces and a little punctuation; no markup, colons or emoji
-  const t = String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} '’.\-_&!?]/gu, '').replace(/\s+/g, ' ').trim();
-  return Array.from(t).slice(0, NAME_MAX).join('').trim();
-}
+const NAME_MAX = S.NAME_MAX, cleanName = S.cleanName;
 function canRename(p) { return p >= 0 && p <= 3 && !ui.tut; }
 function nameTag(p) {
   if (!canRename(p)) return `<span class="nmt">${esc(DN(p))}</span>`;
@@ -1249,9 +1250,9 @@ function replayHTML() {
 }
 
 // ---------- lifetime stats (this browser only) ----------
-const STATS_KEY = 'msTarokk.stats';
-function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY) || 'null') || newStats(); } catch (e) { return newStats(); } }
-function newStats() { return { hands: 0, thrown: 0, roles: { declarer: [0, 0], partner: [0, 0], defender: [0, 0] }, bids: { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] }, coins: 0, best: 0, worst: 0, games: [0, 0], ann: [0, 0], xxiCaught: 0, hats: 0, ultimo: 0 }; }
+const STATS_KEY = S.KEYS.stats;
+function loadStats() { let raw = null; try { raw = localStorage.getItem(STATS_KEY); } catch (e) {} return S.rebuildStats(S.parse(raw)); }
+const newStats = S.newStats;
 function saveStats(st) { try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {} }
 function recordHand() {
   if (ui.tut) return;
@@ -1615,7 +1616,7 @@ ui.logSeen = M.hand.log.length;
 if (M.hand.result) ui.recorded = M.seed + ':' + M.handNo;
 render();
 schedule();
-window.__tarokk = { get M() { return M; }, ui, E, AI, render, human };
+window.__tarokk = { get M() { return M; }, ui, E, AI, render, human, save };
 </script>
 </body>
 </html>
