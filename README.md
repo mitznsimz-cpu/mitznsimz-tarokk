@@ -6,13 +6,15 @@ Hungarian (Paskievics) Tarokk for one human and three AI players. It has optiona
 
 - `engine.js`: the rules engine. It is pure and holds JSON-serialisable state. `act(match, seat, action)` and `pending(match)` drive the whole game, and `viewFor(match, seat)` returns only what that seat may see.
 - `ai.js`: the AI players at four levels (novice, intermediate, seasoned, pro).
-- `ui.html`: the table UI. It has `/*ENGINE*/` and `/*AI*/` placeholders for the scripts.
-- `build.js`: inlines everything into `dist/tarokk.html`, which is a single file you can drop on GitHub Pages.
+- `ui.html`: the table UI. It has `/*ENGINE*/`, `/*AI*/` and `/*STORE*/` placeholders for the scripts.
+- `store.js`: rebuilds everything read back from browser storage (see Security below).
+- `build.js`: inlines everything into `dist/tarokk.html`, which is a single file you can drop on GitHub Pages, then adds the security policy (`csp.js`).
+- `test-security.js`: the security tests, including a browser run with Playwright.
 - `test.js`: checks scoring against the pagat.com multiplier table, then runs about 7,000 seeded AI hands. It checks 94 points per hand, zero-sum scoring, legal play, and that views don't leak cards.
 - `tourney.js`: plays each AI level against the others with seats rotated: `node tourney.js 80 10`.
-- Card art: set `window.TAROKK_ART = { back: 'data:...', T1: '...', HK: '...' }` before the scripts load. Any card without an image keeps the drawn face.
+- Card art: set `window.TAROKK_ART = { back: 'data:image/png;base64,...', T1: '...', HK: '...' }` before the scripts load. Only base64 PNG, JPEG, WebP or GIF data is used; web addresses and SVG are ignored. Any card without an image keeps the drawn face.
 
-Run `node test.js && node build.js` after any change.
+Run `node test.js && node build.js && node test-security.js` after any change.
 
 ## v2 additions
 - Gold: everyone starts with 100 coins (50/200 in Settings) and the game ends when someone hits 0. Undeclared 8/9 tarokks are claimed from partners only. A caught XXI makes the next four deals double (house rule, switchable).
@@ -26,7 +28,15 @@ Run `node test.js && node build.js` after any change.
 - Sharper defending: Seasoned defenders now use a light version of the Pro look-ahead. The look-ahead's guesses at the hidden hands also respect what the table has revealed: bidders hold an honour, declared tarokk counts are exact, and announcers hold their bonus card. With Seasoned AIs in every seat, the declarer now wins 82.7% of hands (down from 85.1%). In tests where only the defenders were upgraded, the drop was from 89% to 84%. `abtest.js`, `declrate.js` and `h2h.js` are the measuring tools. Head to head: Intermediate beats Novice by 0.71 gold per player per hand, and Seasoned beats Intermediate by 0.51.
 - Ideas that measured no better are behind flags in `ai.js` and off by default: guessing partners from smears and overtakes, Pagát-hunting leads, covering a partner's card.
 - The summary shows the talon and who took each card. "Replay this hand" (and "Replay last hand" on the score sheet) steps through the deal, bidding and discards, announcements and each trick, with all hands shown.
-- Sound effects are generated in the browser (Settings → Sound). Lifetime stats (Scores → Your stats) are kept in localStorage under `msTarokk.stats`.
+- Sound effects are generated in the browser (Settings → Sound). Lifetime stats (Scores → Your stats) are kept in localStorage under `tarokk_stats`.
+
+## Security (December 2026)
+All the Mitz & Simz apps share one address (`mitznsimz-cpu.github.io`), so they share browser storage, and a fault in one could reach the others.
+- **Own storage keys:** Tarokk uses only `tarokk_state` and `tarokk_stats`. On first run it moves its old `msTarokk.v1` / `msTarokk.stats` data across, then deletes only those two keys. It never touches any other key, least of all the Encounter Tracker's.
+- **Saved data is rebuilt, not trusted:** `store.js` rebuilds settings, stats and tutorial progress from allowed values only, and accepts a saved game only if it is plain data of the right shape, with no markup characters in any text and finite numbers. Anything else is dropped, and the game starts a fresh match. `__proto__`-style keys are ignored. `fixtures/live-2a83ecf.json` is a save from the version before this change; the tests check it loads and saves back byte for byte.
+- **Text is escaped:** names and every other value shown are escaped, and player names are limited to letters, numbers, spaces and a little punctuation.
+- **Security policy:** the page carries a Content Security Policy. Only its own inline scripts may run (listed by SHA-256 fingerprint, recomputed by `build.js` on every build), images must be its own, and it may not fetch anything at all. Never edit `index.html` by hand: change the sources and rebuild, or the fingerprints won't match and the page won't run.
+- **Privacy:** nothing is sent anywhere. No analytics, no remote fonts, images or scripts.
 
 ## Licence
 Code: MIT (see LICENSE).
