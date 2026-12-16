@@ -151,6 +151,10 @@ function announce(m, p, level) {
       const sure = !FLAGS.noSureTrull && p !== h.declarer && h.called && has(h.called) && !h.bid.proba &&
         ['T1', 'T21', 'T22'].filter(has).length === 2 && nT >= 4;
       if (sure) { want('D:trull'); a.sure = true; }
+      // The declarer with the XXII and XXI and six tarokks: the pagát rarely escapes. Measured with real
+      // play for Pro, +0.6 gold a hand (John McLeod's report, Dec 2026); the search's all-seeing play-outs
+      // rate it lower, so it doesn't get to take it back.
+      if (twoHonourTrull(h, p)) { want('D:trull'); a.sure = true; }
       if (hand.filter(isKing).length === 4 && nT >= 6 && has('T22')) want('D:kings4');
       if (ultimoSafe(h, p)) want('D:ultimo');
       if (s >= 18.5) want('D:double');
@@ -534,13 +538,27 @@ function handConstraints(h, p) {
     cons[q].passedFirst = acts.length > 0 && acts[0].type === 'pass';
     cons[q].maxBid = Math.max(0, ...acts.filter(a => a.type === 'bid' && !a.cue).map(a => a.level));
   }
+  // a declarer who calls a card they hold is choosing to play alone, which only a very strong hand does
+  if (h.called && h.declarer >= 0 && h.declarer !== p && !(h.play && h.play.revealed)) cons[h.declarer].called = h.called;
+  // a player who has shown their side (by an announcement or a kontra) holds the called card exactly
+  // when they are the declarer's partner
+  if (h.called && !(h.play && h.play.revealed)) for (let q = 0; q < 4; q++)
+    if (q !== p && q !== h.declarer && h.ann.pub[q] && !played[q].includes(h.called)) { cons[q].side = h.ann.pub[q]; cons[q].sideCard = h.called; }
   return cons;
 }
 // How well a guessed hand fits the way its owner bid (1 = fits, lower = less likely). Judged on the hand
 // they held when the play began: what they still hold plus what they have played.
 function bidFit(c, hand) {
   if (FLAGS.noSoft || !c.played) return 1;
-  return bidLikelihood(c.passedFirst, c.maxBid, hand.concat(c.played));
+  const full = hand.concat(c.played);
+  return bidLikelihood(c.passedFirst, c.maxBid, full) * (c.called ? selfCallFit(c.called, full) : 1);
+}
+// How likely the declarer is to hold the card they called: only a hand strong enough to go alone
+// calls its own card (the AI's own rule: strength 17.5). John McLeod's report, Dec 2026: Pro gave
+// away the pagát on a trick the declarer's partner was sure to win, counting the declarer alone as likely.
+function selfCallFit(called, full) {
+  if (FLAGS.noSelfCallFit || !full.includes(called)) return 1;
+  return strength(full) >= 17.5 ? 1 : 0.03;
 }
 // Roughly how likely a hand is to have bid the way its owner did (the AI's own bidding as the guide).
 function bidLikelihood(passedFirst, maxBid, hand) {
@@ -557,6 +575,7 @@ function fits(w, cons, p) {
     if (c.honour && !hand.some(isHonour)) return false;
     if (c.nT != null && hand.filter(isT).length !== c.nT) return false;
     if (c.cards.some(x => !hand.includes(x))) return false;
+    if (c.side && !FLAGS.noSideFit && (c.side === 'D') !== hand.includes(c.sideCard)) return false;
   }
   return true;
 }
@@ -643,6 +662,7 @@ function proPlay(m, p, legal, budget, ms) {
     legal.forEach((c, k) => { if (isT(c) && c !== 'T1') total[k] += used * 3; });
   let best = 0;
   for (let k = 1; k < legal.length; k++) if (total[k] > total[best]) best = k;
+  if (FLAGS.debugPro) console.log('proPlay', p, used, legal.map((c, k) => c + ' ' + (total[k] / used).toFixed(2)).join('  '));
   return legal[best];
 }
 
@@ -692,10 +712,12 @@ function sampleHidden(m, p) {
     const ok = others.every(q => (!bidders.has(q) || hands[q].some(isHonour)) &&
       (!h.ann || !h.ann.declared[q] || hands[q].filter(isT).length === h.ann.declared[q]) &&
       // a player who has shown their side holds the called card exactly when they're the declarer's partner
-      (!h.ann || !h.called || q === h.declarer || !h.ann.pub[q] || (h.ann.pub[q] === 'D') === hands[q].includes(h.called)));
+      (!h.ann || !h.called || q === h.declarer || !h.ann.pub[q] || (h.ann.pub[q] === 'D') === hands[q].includes(h.called)) &&
+      announcedFit(h, q, hands[q]));
     if (!ok) continue;
     // hands that don't fit the bidding are kept only sometimes (and the first fitting one as a fallback)
-    const wt = FLAGS.noSoft ? 1 : others.reduce((a, q) => a * bidLikelihood(bidInfo[q].passedFirst, bidInfo[q].maxBid, hands[q]), 1);
+    const wt = FLAGS.noSoft ? 1 : others.reduce((a, q) => a * bidLikelihood(bidInfo[q].passedFirst, bidInfo[q].maxBid, hands[q]) *
+      (q === h.declarer && h.called && !(h.play && h.play.revealed) ? selfCallFit(h.called, hands[q]) : 1), 1);
     if (rnd(m) >= wt && tries < 79) { if (!fallback) fallback = { hands, skart, talon }; continue; }
     const sim = JSON.parse(JSON.stringify(m));
     const s = sim.hand;
@@ -714,6 +736,21 @@ function sampleHidden(m, p) {
   }
   return null;
 }
+// A hand that fits what its owner announced: the card a bonus is about (the pagát for ultimó, the
+// XXI for catching it...) and, for trull, at least two of the three honours. Without this the search
+// guessed the announcer's hand at random and kontra'd a trull from a player holding all three
+// (John McLeod's report, Dec 2026).
+function announcedFit(h, q, hand) {
+  if (FLAGS.noAnnFit || !h.items) return true;
+  for (const it of Object.values(h.items)) {
+    if (it.by !== q || it.type === 'game') continue;
+    const def = E.BONUS[it.type];
+    const c = def.king ? it.param + 'K' : def.card;
+    if (c && !hand.includes(c)) return false;
+    if (it.type === 'trull' && ['T1', 'T21', 'T22'].filter(x => hand.includes(x)).length < 2) return false;
+  }
+  return true;
+}
 // Play a simulated hand to the end: Intermediate rules for the decisions, sharp play-outs for the cards.
 // Returns null if the sampled deal turns out not to fit the game so far (it is then skipped).
 function finishHand(sim) {
@@ -731,19 +768,35 @@ function finishHand(sim) {
   } catch (e) { return null; }
   return sim.hand.result ? sim.hand.result.deltas : [0, 0, 0, 0];
 }
+function twoHonourTrull(h, p) {
+  const hand = h.hands[p];
+  return !FLAGS.noTwoHonourTrull && p === h.declarer && !h.alone && hand.includes('T22') && hand.includes('T21') &&
+    !hand.includes('T1') && hand.filter(isT).length >= 6;
+}
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);
   const mand = { bonuses: [], kontras: [] };
   for (const md of o.mandatory) { if (md.kind === 'kontraGame') mand.kontras.push('game'); if (md.kind === 'ultimo') mand.bonuses.push(h.side[p] + ':ultimo'); }
+  if (twoHonourTrull(h, p) && base.bonuses.includes('D:trull')) mand.bonuses.push('D:trull'); // kept: see announce()
   const out = [base, { type: 'announce', declare: base.declare, bonuses: mand.bonuses.slice(), kontras: mand.kontras.slice() }];
   const KEY_TYPES = ['trull', 'kings4', 'ultimo', 'double', 'volat', 'xxi'];
   for (const b of o.bonuses) if (KEY_TYPES.includes(b.type)) {
     const has = base.bonuses.includes(b.key);
     if (has && mand.bonuses.includes(b.key)) continue;
+    if (has && b.type === 'trull' && twoHonourTrull(h, p)) continue;
     out.push(Object.assign({}, base, { bonuses: has ? base.bonuses.filter(k => k !== b.key) : base.bonuses.concat([b.key]) }));
   }
+  const hand = h.hands[p], honours = hand.filter(isHonour).length, nT = hand.filter(isT).length;
   for (const k of o.kontras) {
     if (k.level > 2) continue; // re-kontras past the second multiply the stakes past what a search this rough should bet on
+    // Kontras the search over-rated, measured by playing both ways out with real play (Dec 2026): on the
+    // game with no honour and six tarokks or fewer it cost about 2 gold a hand; trull can't be beaten
+    // without an honour or the pagát to save.
+    if (!FLAGS.noKontraGuard && k.level === 1 && !base.kontras.includes(k.key)) {
+      const t = h.items[k.key].type;
+      if (t === 'game' && !honours && nT <= 6) continue;
+      if (t === 'trull' && !honours) continue;
+    }
     const has = base.kontras.includes(k.key);
     if (has && mand.kontras.includes(k.key)) continue;
     out.push(Object.assign({}, base, { kontras: has ? base.kontras.filter(x => x !== k.key) : base.kontras.concat([k.key]) }));
@@ -800,6 +853,7 @@ function searchChoice(m, p, cands, opts) {
     const mean = d.reduce((a, b) => a + b, 0) / n;
     const sd = Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1));
     if (mean > Math.max(0.3, 2.5 * sd / Math.sqrt(n)) && mean > bestGain) { best = k; bestGain = mean; }
+    if (FLAGS.debugSearch) console.log('search', p, n, JSON.stringify(cands[k]), mean.toFixed(2), (2.5 * sd / Math.sqrt(n)).toFixed(2));
   }
   return cands[best];
 }

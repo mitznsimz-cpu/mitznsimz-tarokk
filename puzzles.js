@@ -157,15 +157,43 @@ const ANNOUNCE = [
   },
 ];
 
+// Positions from report codes players sent (Log → Copy a report code): replay to move `at`, then ask.
+// Pro is asked with its bid/announcement search on (as in the game), seeded so results repeat.
+function reportPosition(file, at) {
+  const zlib = require('zlib'), S = require('./store.js');
+  const code = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'reports', file), 'utf8').trim();
+  const [, kind, body] = code.match(/^TAROKK1([JZ])\.([A-Za-z0-9+/=\s]+)$/);
+  let buf = Buffer.from(body.replace(/\s/g, ''), 'base64');
+  if (kind === 'Z') buf = zlib.inflateRawSync(buf, { maxOutputLength: 5e6 });
+  const rep = JSON.parse(buf.toString('utf8'));
+  const m = S.rebuildMatch(rep.start, E);
+  rep.acts.slice(0, at).forEach(([p, a]) => E.act(m, p, a));
+  m.rs = { s: 12345 };
+  return m;
+}
+const REPORTS = [
+  { name: 'John 1: declarer with XXII, XXI and 6 tarokks announces trull', levels: ['seasoned', 'pro'],
+    pos: () => reportPosition('john-1.txt', 9), seat: 1, ok: a => (a.bonuses || []).includes('D:trull') },
+  { name: 'John 1: no kontra on the game with no honour and 6 tarokks', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('john-1.txt', 10), seat: 2, ok: a => !(a.kontras || []).includes('game') },
+  { name: 'John 1: the declarer\'s partner is sure to win: keep the pagát, play the XIII', levels: ['intermediate', 'pro'],
+    pos: () => reportPosition('john-1.txt', 27), seat: 3, ok: c => c === 'T13' },
+  { name: 'John 2: no kontra on a trull with no honour', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('john-2.txt', 11), seat: 2, ok: a => !(a.kontras || []).includes('D:trull') },
+  { name: 'John 2: no kontra on the game with no honour and 5 tarokks', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('john-2.txt', 15), seat: 2, ok: a => !(a.kontras || []).includes('game') },
+];
+for (const r of REPORTS) r.search = true;
+
 const levels = (process.argv[2] || 'intermediate,seasoned,pro').split(',');
 let fails = 0, total = 0;
 for (const lvl of levels) {
   let good = 0, n = 0;
-  for (const p of PUZZLES.concat(ANNOUNCE)) {
+  for (const p of PUZZLES.concat(ANNOUNCE, REPORTS)) {
     const m = p.pos();
     const pd = E.pending(m);
     if (pd.player !== p.seat) throw new Error(`${p.name}: seat ${pd.player} to act, not ${p.seat}`);
-    const a = AI.choose(m, lvl);
+    const a = AI.choose(m, lvl, p.search && lvl === 'pro' ? { samples: 120 } : undefined);
     const got = a.type === 'play' ? a.card : a;
     const pass = p.ok(got);
     const expected = p.levels.includes(lvl);
