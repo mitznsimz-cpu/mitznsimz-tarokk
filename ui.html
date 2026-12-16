@@ -531,9 +531,23 @@ function infoHTML(h) {
   if (h.items) {
     const its = Object.values(h.items).filter(it => it.type !== 'game' || it.kontra);
     if (its.length) s += '<div class="items">' + its.map(it =>
-      `<span class="it ${it.team}">${it.team === 'D' ? 'Decl' : 'Opp'}: ${esc(E.itemLabel(it))}${it.kontra ? ' <b>' + E.KONTRA_NAMES[it.kontra] + '</b>' : ''}</span>`).join('') + '</div>';
+      `<span class="it ${it.team}">${it.team === 'D' ? 'Declarers' : 'Defenders'}: ${esc(E.itemLabel(it))}${it.kontra ? ' <b>' + E.KONTRA_NAMES[it.kontra] + '</b>' : ''}</span>`).join('') + '</div>';
   }
+  if (h.ann) {
+    const dec = [0, 1, 2, 3].filter(q => h.ann.declared[q]);
+    if (dec.length) s += '<div class="items">' + dec.map(q => `<span class="it">${shortN(q)}: ${h.ann.declared[q]} tarokks</span>`).join('') + '</div>';
+  }
+  if (h.phase === 'play' && ui.prefs.counter) s += counterHTML(h);
   return s;
+}
+// Learning aid: tarokks the other three still hold between them, and which honours are still out.
+function counterHTML(h) {
+  const seen = new Set(h.hands[0].concat(h.skartBy[0], h.shownSkart || []));
+  for (const t of h.play.tricks) for (const x of t.cards) seen.add(x.c);
+  for (const x of h.play.trick) seen.add(x.c);
+  const out = []; for (let i = 1; i <= 22; i++) if (!seen.has('T' + i)) out.push(i);
+  const hon = [[22, 'Skíz'], [21, 'XXI'], [1, 'Pagát']].filter(([v]) => out.includes(v)).map(([, n]) => n);
+  return `<div class="items"><span class="it ctr">Others hold ${out.length} tarokk${out.length === 1 ? '' : 's'}${hon.length ? ' · ' + hon.join(', ') + ' still out' : ''}</span></div>`;
 }
 function renderPanel(pd, h) {
   const el = $('#panel');
@@ -597,7 +611,7 @@ function renderPanel(pd, h) {
       const lead = !h.play.trick.length;
       const obs = E.obligations(M.hand, 0);
       html += `<div class="ptitle">${lead ? 'Your lead' : 'Your turn'} <span>Trick ${h.play.trickNo} of 9${obs.length ? ' · keep ' + obs.map(o => E.shortName(o.card) + ' for trick ' + o.trick).join(', ') : ''}</span></div>` +
-        `<div class="row"><span class="hint">Tap a bright card to play it.</span>${h.play.tricks.length ? '<button class="btn" data-act="lasttrick">Last trick</button>' : ''}</div>`;
+        `<div class="row"><span class="hint">${ui.prefs.confirm ? (ui.lift ? 'Tap the lifted card again to play it.' : 'Tap a bright card to lift it, then again to play it.') : 'Tap a bright card to play it.'}</span>${h.play.tricks.length ? '<button class="btn" data-act="lasttrick">Last trick</button>' : ''}</div>`;
       break;
     }
   }
@@ -663,7 +677,7 @@ function renderHand(pd, h) {
     row.forEach((c, i) => {
       const cls = [];
       if (legal) cls.push(legal.includes(c) ? 'legal' : 'dim');
-      if (ui.sel.includes(c)) cls.push('sel');
+      if (ui.sel.includes(c) || (ui.lift === c && ui.prefs.confirm)) cls.push('sel');
       if (newCards.includes(c)) cls.push('new');
       if (ui.intro) cls.push('intro');
       if (HR() && (HR().card === c || (HR().cards || []).includes(c))) cls.push('hintc');
@@ -809,6 +823,8 @@ function settingsHTML() {
   <div class="set"><div>Suit colours</div><div class="row"><button class="chip" data-act="suits" data-v="two" aria-pressed="${p.suits !== 'four'}">Red &amp; black</button><button class="chip" data-act="suits" data-v="four" aria-pressed="${p.suits === 'four'}">Four colours</button></div></div>
   <div class="set"><div>Card art</div><div class="row"><button class="chip" data-act="art" data-v="ms" aria-pressed="${p.art === 'ms'}">Mitz &amp; Simz</button><button class="chip" data-act="art" data-v="plain" aria-pressed="${p.art !== 'ms'}">Plain</button></div></div>
   <div class="set"><div>Look back at my won tricks<div class="hint">Many tables only allow a look at the last trick.</div></div><button class="chip" data-act="togglereview" aria-pressed="${p.review}">${p.review ? 'On' : 'Off'}</button></div>
+  <div class="set"><div>Card counter<div class="hint">During play, shows how many tarokks the others still hold and which honours are still out.</div></div><button class="chip" data-act="togglecounter" aria-pressed="${p.counter}">${p.counter ? 'On' : 'Off'}</button></div>
+  <div class="set"><div>Tap twice to play a card<div class="hint">The first tap lifts the card, the second plays it. Guards against mistaps.</div></div><button class="chip" data-act="toggleconfirm" aria-pressed="${p.confirm}">${p.confirm ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Sound effects</div><button class="chip" data-act="togglesound" aria-pressed="${p.sound}">${p.sound ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Game speed</div><div class="row">${['relaxed', 'normal', 'fast'].map(k => `<button class="chip" data-act="speed" data-v="${k}" aria-pressed="${p.speed === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   <h3>New game</h3>
@@ -997,7 +1013,9 @@ function thinkWorker() {
   } catch (e) { THINK.worker = null; }
   return THINK.worker;
 }
-const stateKey = () => `${M.seed}:${M.handNo}:${M.hand.phase}:${M.hand.play ? M.hand.play.trickNo + '.' + M.hand.play.trick.length : ''}:${ui.tut ? 't' : ''}`;
+// Pro searches its card play, and also its bids and announcements, in the worker
+const THINK_TYPES = ['play', 'bid', 'announce'];
+const stateKey = () => `${M.seed}:${M.handNo}:${M.hand.phase}:${M.hand.play ? M.hand.play.trickNo + '.' + M.hand.play.trick.length : ''}:${M.hand.bid.actions.length}:${M.hand.ann ? M.hand.ann.round.length + '.' + M.hand.ann.turn + '.' + M.hand.ann.passes : ''}:${ui.tut ? 't' : ''}`;
 function thinkAndPlay(p, wait) {
   const w = thinkWorker();
   if (!w) return false;
@@ -1041,7 +1059,7 @@ function schedule() {
   }
   if (pd.player === 0) return;
   const d = pd.type === 'discard' ? 300 : pd.type === 'play' ? 700 : 850;
-  if (pd.type === 'play' && M.levels[pd.player] === 'pro' && thinkAndPlay(pd.player, delay(d))) return;
+  if (THINK_TYPES.includes(pd.type) && M.levels[pd.player] === 'pro' && thinkAndPlay(pd.player, delay(d))) return;
   ui.timer = setTimeout(() => {
     try { doAct(pd.player, AI.choose(M, M.levels[pd.player])); } catch (e) { console.error(e); ui.err = 'AI error: ' + e.message; }
     render(); schedule();
@@ -1080,7 +1098,11 @@ document.addEventListener('click', ev => {
     case 'bid': { const o = pd.options[+t.dataset.i]; human({ type: o.type, level: o.level }); return; }
     case 'card': {
       const c = t.dataset.c;
-      if (pd.type === 'play' && pd.player === 0 && !ui.showTrick && !ui.fx) human({ type: 'play', card: c }, t.getBoundingClientRect());
+      if (pd.type === 'play' && pd.player === 0 && !ui.showTrick && !ui.fx) {
+        if (ui.prefs.confirm && ui.lift !== c) { ui.lift = c; render(); return; } // first tap lifts the card
+        ui.lift = null;
+        human({ type: 'play', card: c }, t.getBoundingClientRect());
+      }
       else if (pd.type === 'discard' && pd.player === 0) {
         if (ui.sel.includes(c)) ui.sel = ui.sel.filter(x => x !== c);
         else if (ui.sel.length < pd.count) ui.sel.push(c);
@@ -1149,6 +1171,8 @@ document.addEventListener('click', ev => {
     } // fall through: back to where we came from
     case 'renameback': ui.modal = ui.rename && ui.rename.back === 'settings' ? 'settings' : null; ui.rename = null; render(); renderModal(); return;
     case 'closebg': if (ev.target === t) closeModal(); return;
+    case 'togglecounter': ui.prefs.counter = !ui.prefs.counter; save(); render(); renderModal(); return;
+    case 'toggleconfirm': ui.prefs.confirm = !ui.prefs.confirm; ui.lift = null; save(); render(); renderModal(); return;
     case 'toggleill': ui.prefs.illustrated = !ui.prefs.illustrated; M.illustrated = ui.prefs.illustrated; save(); renderModal(); return;
     case 'togglereview': ui.prefs.review = !ui.prefs.review; save(); renderModal(); return;
     case 'level': M.levels[+t.dataset.seat] = t.dataset.v; ui.prefs.levels = M.levels.slice(); save(); render(); renderModal(); return;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-iG+5Hew9HJBRariKFwu6eTOHVx881oKqgzrMWJILXOU=' 'sha256-mSeVihU866N/OurSHLzIRT/T9OQs4fOyWU2tYOXz5og=' 'sha256-VTLbbfvzuc81EjzvOxqa5KSCjAltD5rBosNgZ/BweRw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-pNnpb+N3ja7X4nbu7o6sitB2QFQqoKMgtDMFPuIoVmE='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-pn5swYw3NsYMoC3uVwKJMmZ5TXy9fyVdsC2+b3J8o9g=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-4QYkGSQSkvLsrs+crraiVEeBngfzxb9HLMrp8ZYMgPc='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -766,7 +766,9 @@ function validateAnnounce(h, p, a) {
   const ultiInvolved = bonuses.some(k => k.endsWith(':ultimo')) || kontras.some(k => /:ultimo$/.test(k));
   if (ultiInvolved && o.declare && !h.ann.declared[p] && !a.declare) return `Announcing or kontra-ing pagát ultimó: you must also declare your ${o.declare} tarokks.`;
   // side identification
-  if (bonuses.length && !kontras.length && h.ann.pub[p] == null && h.ann.ref !== h.side[p])
+  // (an obligation always goes through: the obliged player announces it whatever has been said before)
+  const obligedOnly = h.ann.mandatory[p].some(md => md.kind === 'ultimo') && bonuses.every(k => k.endsWith(':ultimo'));
+  if (bonuses.length && !kontras.length && h.ann.pub[p] == null && h.ann.ref !== h.side[p] && !obligedOnly)
     return 'Your side is not yet known: announcing now would put you on the side of the last announcer. Kontra something first to show your side.';
   return null;
 }
@@ -1131,7 +1133,10 @@ else root.TarokkEngine = api;
 const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : root.TarokkEngine;
 const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
-const FLAGS = (typeof process !== 'undefined' && process.env && process.env.TAROKK_AI) ? Object.fromEntries(process.env.TAROKK_AI.split(',').map(k => [k, true])) : {};
+// Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
+// less strength than before (+0.37 gold per player per hand); moving the kontra threshold made no difference.
+const TUNE = { bid: 2, kontra: 0 };
+const FLAGS = (typeof process !== 'undefined' && process.env && process.env.TAROKK_AI) ? Object.fromEntries(process.env.TAROKK_AI.split(',').map(k => k.includes('=') ? [k.split('=')[0], +k.split('=')[1]] : [k, true])) : {};
 
 function strength(hand) {
   const ts = hand.filter(isT);
@@ -1156,6 +1161,7 @@ function bid(m, p, level) {
   let s = strength(hand);
   if (level === 'novice') s += (rnd(m) - 0.5) * 5;
   if (level === 'seasoned' || level === 'pro') s += 0.3;
+  if (level === 'intermediate') s += TUNE.bid; // tuned for Intermediate; it didn't carry over to Seasoned
   let max = s < 9 ? 0 : s < 11 ? 1 : s < 13 ? 2 : s < 15.5 ? 3 : 4;
   if (level === 'novice') max = Math.min(max, 2);
   if (!hand.some(isHonour)) max = 0;
@@ -1252,7 +1258,7 @@ function announce(m, p, level) {
     if (md.kind === 'ultimo') { want(S + ':ultimo'); if (o.declare) a.declare = o.declare; }
   }
   if (!novice && h.ann.turns[p] === 0) {
-    const kontraAt = level === 'intermediate' ? 12 : 11.2;
+    const kontraAt = (level === 'intermediate' ? 12 : 11.2) + TUNE.kontra;
     if (S === 'D') {
       if (trullSafe(hand)) want('D:trull');
       // The declarer's partner with two honours: the declarer bid, so holds an honour, which must be
@@ -1296,6 +1302,10 @@ function announce(m, p, level) {
       if (md.kind === 'kontraGame') b.kontras.push('game');
       if (md.kind === 'ultimo') b.bonuses.push(S + ':ultimo');
     }
+    if (!E.validateAnnounce(h, p, b)) return b;
+    // never hand back something the rules refuse: try adding a kontra, then the bare minimum
+    for (const k of o.kontras) { const c = Object.assign({}, b, { kontras: b.kontras.concat([k.key]) }); if (!E.validateAnnounce(h, p, c)) return c; }
+    for (const d of [o.declare || 0, 0]) { const c = { type: 'announce', declare: d, bonuses: [], kontras: [] }; if (!E.validateAnnounce(h, p, c)) return c; }
     return b;
   }
   return a;
@@ -1632,7 +1642,29 @@ function handConstraints(h, p) {
     if (c && !played[it.by].includes(c)) cons[it.by].cards.push(c);
   }
   for (let q = 0; q < 4; q++) if (cons[q].honour && played[q].some(isHonour)) cons[q].honour = false;
+  // softer hints from the bidding: who passed straight away, and how high each player went
+  for (let q = 0; q < 4; q++) {
+    const acts = h.bid.actions.filter(a => a.p === q);
+    cons[q].played = played[q];
+    cons[q].passedFirst = acts.length > 0 && acts[0].type === 'pass';
+    cons[q].maxBid = Math.max(0, ...acts.filter(a => a.type === 'bid' && !a.cue).map(a => a.level));
+  }
   return cons;
+}
+// How well a guessed hand fits the way its owner bid (1 = fits, lower = less likely). Judged on the hand
+// they held when the play began: what they still hold plus what they have played.
+function bidFit(c, hand) {
+  if (FLAGS.noSoft || !c.played) return 1;
+  return bidLikelihood(c.passedFirst, c.maxBid, hand.concat(c.played));
+}
+// Roughly how likely a hand is to have bid the way its owner did (the AI's own bidding as the guide).
+function bidLikelihood(passedFirst, maxBid, hand) {
+  const s = strength(hand);
+  let w = 1;
+  if (passedFirst && hand.some(isHonour)) w *= s >= 13 ? 0.1 : s >= 11 ? 0.25 : s >= 9.5 ? 0.6 : 1;
+  const need = [0, 9, 10.5, 12.5, 14.5][Math.min(4, maxBid)];
+  if (maxBid >= 1) w *= s < need - 1.5 ? 0.1 : s < need ? 0.35 : 1;
+  return w;
 }
 function fits(w, cons, p) {
   for (const q of Object.keys(w.hands)) {
@@ -1644,9 +1676,16 @@ function fits(w, cons, p) {
   return true;
 }
 function sampleWorldFit(m, p, cons) {
-  let w = null;
-  for (let i = 0; i < 25; i++) { w = sampleWorld(m, p); if (!w || fits(w, cons, p)) return w; }
-  return w; // couldn't satisfy everything: use the last guess
+  let w = null, fallback = null;
+  for (let i = 0; i < 40; i++) {
+    w = sampleWorld(m, p);
+    if (!w) return w;
+    if (!fits(w, cons, p)) continue;
+    fallback = fallback || w;
+    const wt = Object.keys(w.hands).reduce((a, q) => a * bidFit(cons[q], w.hands[q]), 1);
+    if (rnd(m) < wt) return w;
+  }
+  return fallback || w; // couldn't satisfy everything: use the best guess we have
 }
 function buildSim(m, p, w) {
   const h = m.hand;
@@ -1728,16 +1767,145 @@ function play(m, p, level, opts) {
   }
 }
 
+// ---------- Bids and announcements by search (Pro, with time to think) ----------
+// Deal the cards this player can't see (others' hands, their discards, the talon) at random, keeping
+// what the table has shown: bidders hold an honour, an invitation shows its card, declared tarokk counts
+// are exact, shown discards stay put. Then play the whole hand out from each choice and keep the best.
+function sampleHidden(m, p) {
+  const h = m.hand;
+  const fixed = new Set(h.hands[p].concat(h.skartBy[p], h.shownSkart || []));
+  const pool0 = E.fullDeck().filter(c => !fixed.has(c));
+  const others = [0, 1, 2, 3].filter(q => q !== p);
+  const cue = h.bid.cue && h.bid.cue.by !== p && h.bid.cue.by >= 0 ? h.bid.cue : null;
+  const bidders = new Set(h.bid.actions.filter(a => a.type === 'bid' && !(h.bid.proba && a.p === h.declarer)).map(a => a.p));
+  const bidInfo = {};
+  for (const q of others) {
+    const acts = h.bid.actions.filter(a => a.p === q);
+    bidInfo[q] = { passedFirst: acts.length > 0 && acts[0].type === 'pass',
+      maxBid: Math.max(0, ...acts.filter(a => (a.type === 'bid' || a.type === 'hold') && !(h.bid.proba && q === h.declarer)).map(a => a.level)) };
+  }
+  let fallback = null;
+  for (let tries = 0; tries < 80; tries++) {
+    const pool = pool0.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd(m) * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const hands = {}, skart = {};
+    if (cue) { pool.splice(pool.indexOf(cue.card), 1); }
+    for (const q of others) {
+      hands[q] = cue && q === cue.by ? [cue.card] : [];
+      while (hands[q].length < h.hands[q].length) hands[q].push(pool.pop());
+      const shown = q === h.declarer ? (h.shownSkart || []).slice() : [];
+      skart[q] = shown.concat(pool.splice(0, h.skartBy[q].length - shown.length));
+    }
+    const talon = pool.splice(0, h.talon.length);
+    if (pool.length) continue; // sizes didn't add up
+    const ok = others.every(q => (!bidders.has(q) || hands[q].some(isHonour)) &&
+      (!h.ann || !h.ann.declared[q] || hands[q].filter(isT).length === h.ann.declared[q]) &&
+      // a player who has shown their side holds the called card exactly when they're the declarer's partner
+      (!h.ann || !h.called || q === h.declarer || !h.ann.pub[q] || (h.ann.pub[q] === 'D') === hands[q].includes(h.called)));
+    if (!ok) continue;
+    // hands that don't fit the bidding are kept only sometimes (and the first fitting one as a fallback)
+    const wt = FLAGS.noSoft ? 1 : others.reduce((a, q) => a * bidLikelihood(bidInfo[q].passedFirst, bidInfo[q].maxBid, hands[q]), 1);
+    if (rnd(m) >= wt && tries < 79) { if (!fallback) fallback = { hands, skart, talon }; continue; }
+    const sim = JSON.parse(JSON.stringify(m));
+    const s = sim.hand;
+    for (const q of others) { s.hands[q] = E.sortHand(hands[q]); s.skartBy[q] = skart[q]; }
+    s.talon = talon;
+    if (s.declarer >= 0) { s.skartD = s.skartBy[s.declarer].slice(); s.skartO = [0, 1, 2, 3].filter(q => q !== s.declarer).flatMap(q => s.skartBy[q]); }
+    if (s.called) {
+      let partner = -1, skartBy = -1;
+      for (let q = 0; q < 4; q++) { if (s.hands[q].includes(s.called)) partner = q; if (s.skartBy[q].includes(s.called)) skartBy = q; }
+      s.alone = partner === -1 || partner === s.declarer;
+      s.partner = s.alone ? -1 : partner;
+      s.calledSkartBy = skartBy;
+      s.side = [0, 1, 2, 3].map(q => (q === s.declarer || q === s.partner ? 'D' : 'O'));
+    }
+    return sim;
+  }
+  return null;
+}
+// Play a simulated hand to the end: Intermediate rules for the decisions, sharp play-outs for the cards.
+// Returns null if the sampled deal turns out not to fit the game so far (it is then skipped).
+function finishHand(sim) {
+  try {
+    for (let guard = 0; guard < 300; guard++) {
+      const pd = E.pending(sim);
+      if (pd.type === 'end' || pd.type === 'over') break;
+      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: heuristicPlay(sim, pd.player, pd.legal, true) }); }
+      else E.act(sim, pd.player, choose(sim, 'intermediate'));
+    }
+  } catch (e) { return null; }
+  return sim.hand.result ? sim.hand.result.deltas : [0, 0, 0, 0];
+}
+function announceCandidates(m, p, base) {
+  const h = m.hand, o = E.announceOptions(h, p);
+  const mand = { bonuses: [], kontras: [] };
+  for (const md of o.mandatory) { if (md.kind === 'kontraGame') mand.kontras.push('game'); if (md.kind === 'ultimo') mand.bonuses.push(h.side[p] + ':ultimo'); }
+  const out = [base, { type: 'announce', declare: base.declare, bonuses: mand.bonuses.slice(), kontras: mand.kontras.slice() }];
+  const KEY_TYPES = ['trull', 'kings4', 'ultimo', 'double', 'volat', 'xxi'];
+  for (const b of o.bonuses) if (KEY_TYPES.includes(b.type)) {
+    const has = base.bonuses.includes(b.key);
+    if (has && mand.bonuses.includes(b.key)) continue;
+    out.push(Object.assign({}, base, { bonuses: has ? base.bonuses.filter(k => k !== b.key) : base.bonuses.concat([b.key]) }));
+  }
+  for (const k of o.kontras) {
+    if (k.level > 2) continue; // re-kontras past the second multiply the stakes past what a search this rough should bet on
+    const has = base.kontras.includes(k.key);
+    if (has && mand.kontras.includes(k.key)) continue;
+    out.push(Object.assign({}, base, { kontras: has ? base.kontras.filter(x => x !== k.key) : base.kontras.concat([k.key]) }));
+  }
+  const seen = new Set();
+  return out.filter(a => { const j = JSON.stringify([a.declare, a.bonuses.slice().sort(), a.kontras.slice().sort()]); if (seen.has(j) || E.validateAnnounce(h, p, a)) return false; seen.add(j); return true; }).slice(0, 9);
+}
+// Try each choice on the same sampled deals; move away from the rule-of-thumb choice (first) only
+// when another does clearly better on average.
+function searchChoice(m, p, cands, opts) {
+  if (cands.length < 2) return cands[0];
+  const vals = cands.map(() => []);
+  const nMax = opts.samples || 200, deadline = opts.ms ? now() + opts.ms : 0;
+  let n = 0;
+  for (let i = 0; i < nMax * 2 && n < nMax; i++) {
+    if (deadline && n >= 12 && now() > deadline) break;
+    const w = sampleHidden(m, p);
+    if (!w) break;
+    const wJSON = JSON.stringify(w);
+    const got = cands.map(a => { const sim = JSON.parse(wJSON); try { E.act(sim, p, a); } catch (e) { return null; } const d = finishHand(sim); return d && d[p]; });
+    if (got.some(v => v == null)) continue;
+    got.forEach((v, k) => vals[k].push(v));
+    n++;
+  }
+  if (n < 8) return cands[0];
+  // Compare each choice with the rule-of-thumb one deal by deal, and switch only when the gain is
+  // clearly more than luck: at least 0.3 gold a hand and 2.5 standard errors.
+  let best = 0, bestGain = 0;
+  for (let k = 1; k < cands.length; k++) {
+    const d = vals[k].map((v, i) => v - vals[0][i]);
+    const mean = d.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1));
+    if (mean > Math.max(0.3, 2.5 * sd / Math.sqrt(n)) && mean > bestGain) { best = k; bestGain = mean; }
+  }
+  return cands[best];
+}
+
 function choose(m, level, opts) {
   const pd = E.pending(m);
   const p = pd.player;
   level = level || (m.levels && m.levels[p]) || 'intermediate';
   switch (pd.type) {
-    case 'bid': { const o = bid(m, p, level); return { type: o.type, level: o.level }; }
+    case 'bid': {
+      const o = bid(m, p, level), base = { type: o.type, level: o.level };
+      if (level !== 'pro' || !opts || FLAGS.noSearchBids) return base;
+      const cands = [base].concat(pd.options.map(x => ({ type: x.type, level: x.level }))
+        .filter(x => !(x.type === base.type && x.level === base.level)));
+      return searchChoice(m, p, cands, opts);
+    }
     case 'discard': return { type: 'discard', cards: discard(m, p, level) };
     case 'annul': return { type: 'annul', yes: annul(m, p) };
     case 'call': return { type: 'call', card: call(m, p) };
-    case 'announce': return announce(m, p, level);
+    case 'announce': {
+      const base = announce(m, p, level);
+      if (level !== 'pro' || !opts || FLAGS.noSearchAnn) return base;
+      return searchChoice(m, p, announceCandidates(m, p, base), opts);
+    }
     case 'play': return { type: 'play', card: play(m, p, level, opts) };
     default: return null;
   }
@@ -1835,9 +2003,9 @@ const PREF_CHOICES = {
   coins: [50, 100, 200],
   suits: ['two', 'four'],
 };
-const PREF_FLAGS = ['illustrated', 'review', 'xxiDouble', 'sound'];
+const PREF_FLAGS = ['illustrated', 'review', 'xxiDouble', 'sound', 'counter', 'confirm'];
 function defaultPrefs() {
-  return { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true, suits: 'two',
+  return { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true, suits: 'two', counter: true, confirm: false,
     levels: [null, 'intermediate', 'intermediate', 'intermediate'], names: [null, null, null, null] };
 }
 // Start from the defaults and take each saved setting only if it is one of the allowed values.
@@ -2205,9 +2373,23 @@ function infoHTML(h) {
   if (h.items) {
     const its = Object.values(h.items).filter(it => it.type !== 'game' || it.kontra);
     if (its.length) s += '<div class="items">' + its.map(it =>
-      `<span class="it ${it.team}">${it.team === 'D' ? 'Decl' : 'Opp'}: ${esc(E.itemLabel(it))}${it.kontra ? ' <b>' + E.KONTRA_NAMES[it.kontra] + '</b>' : ''}</span>`).join('') + '</div>';
+      `<span class="it ${it.team}">${it.team === 'D' ? 'Declarers' : 'Defenders'}: ${esc(E.itemLabel(it))}${it.kontra ? ' <b>' + E.KONTRA_NAMES[it.kontra] + '</b>' : ''}</span>`).join('') + '</div>';
   }
+  if (h.ann) {
+    const dec = [0, 1, 2, 3].filter(q => h.ann.declared[q]);
+    if (dec.length) s += '<div class="items">' + dec.map(q => `<span class="it">${shortN(q)}: ${h.ann.declared[q]} tarokks</span>`).join('') + '</div>';
+  }
+  if (h.phase === 'play' && ui.prefs.counter) s += counterHTML(h);
   return s;
+}
+// Learning aid: tarokks the other three still hold between them, and which honours are still out.
+function counterHTML(h) {
+  const seen = new Set(h.hands[0].concat(h.skartBy[0], h.shownSkart || []));
+  for (const t of h.play.tricks) for (const x of t.cards) seen.add(x.c);
+  for (const x of h.play.trick) seen.add(x.c);
+  const out = []; for (let i = 1; i <= 22; i++) if (!seen.has('T' + i)) out.push(i);
+  const hon = [[22, 'Skíz'], [21, 'XXI'], [1, 'Pagát']].filter(([v]) => out.includes(v)).map(([, n]) => n);
+  return `<div class="items"><span class="it ctr">Others hold ${out.length} tarokk${out.length === 1 ? '' : 's'}${hon.length ? ' · ' + hon.join(', ') + ' still out' : ''}</span></div>`;
 }
 function renderPanel(pd, h) {
   const el = $('#panel');
@@ -2271,7 +2453,7 @@ function renderPanel(pd, h) {
       const lead = !h.play.trick.length;
       const obs = E.obligations(M.hand, 0);
       html += `<div class="ptitle">${lead ? 'Your lead' : 'Your turn'} <span>Trick ${h.play.trickNo} of 9${obs.length ? ' · keep ' + obs.map(o => E.shortName(o.card) + ' for trick ' + o.trick).join(', ') : ''}</span></div>` +
-        `<div class="row"><span class="hint">Tap a bright card to play it.</span>${h.play.tricks.length ? '<button class="btn" data-act="lasttrick">Last trick</button>' : ''}</div>`;
+        `<div class="row"><span class="hint">${ui.prefs.confirm ? (ui.lift ? 'Tap the lifted card again to play it.' : 'Tap a bright card to lift it, then again to play it.') : 'Tap a bright card to play it.'}</span>${h.play.tricks.length ? '<button class="btn" data-act="lasttrick">Last trick</button>' : ''}</div>`;
       break;
     }
   }
@@ -2337,7 +2519,7 @@ function renderHand(pd, h) {
     row.forEach((c, i) => {
       const cls = [];
       if (legal) cls.push(legal.includes(c) ? 'legal' : 'dim');
-      if (ui.sel.includes(c)) cls.push('sel');
+      if (ui.sel.includes(c) || (ui.lift === c && ui.prefs.confirm)) cls.push('sel');
       if (newCards.includes(c)) cls.push('new');
       if (ui.intro) cls.push('intro');
       if (HR() && (HR().card === c || (HR().cards || []).includes(c))) cls.push('hintc');
@@ -2483,6 +2665,8 @@ function settingsHTML() {
   <div class="set"><div>Suit colours</div><div class="row"><button class="chip" data-act="suits" data-v="two" aria-pressed="${p.suits !== 'four'}">Red &amp; black</button><button class="chip" data-act="suits" data-v="four" aria-pressed="${p.suits === 'four'}">Four colours</button></div></div>
   <div class="set"><div>Card art</div><div class="row"><button class="chip" data-act="art" data-v="ms" aria-pressed="${p.art === 'ms'}">Mitz &amp; Simz</button><button class="chip" data-act="art" data-v="plain" aria-pressed="${p.art !== 'ms'}">Plain</button></div></div>
   <div class="set"><div>Look back at my won tricks<div class="hint">Many tables only allow a look at the last trick.</div></div><button class="chip" data-act="togglereview" aria-pressed="${p.review}">${p.review ? 'On' : 'Off'}</button></div>
+  <div class="set"><div>Card counter<div class="hint">During play, shows how many tarokks the others still hold and which honours are still out.</div></div><button class="chip" data-act="togglecounter" aria-pressed="${p.counter}">${p.counter ? 'On' : 'Off'}</button></div>
+  <div class="set"><div>Tap twice to play a card<div class="hint">The first tap lifts the card, the second plays it. Guards against mistaps.</div></div><button class="chip" data-act="toggleconfirm" aria-pressed="${p.confirm}">${p.confirm ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Sound effects</div><button class="chip" data-act="togglesound" aria-pressed="${p.sound}">${p.sound ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Game speed</div><div class="row">${['relaxed', 'normal', 'fast'].map(k => `<button class="chip" data-act="speed" data-v="${k}" aria-pressed="${p.speed === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   <h3>New game</h3>
@@ -2671,7 +2855,9 @@ function thinkWorker() {
   } catch (e) { THINK.worker = null; }
   return THINK.worker;
 }
-const stateKey = () => `${M.seed}:${M.handNo}:${M.hand.phase}:${M.hand.play ? M.hand.play.trickNo + '.' + M.hand.play.trick.length : ''}:${ui.tut ? 't' : ''}`;
+// Pro searches its card play, and also its bids and announcements, in the worker
+const THINK_TYPES = ['play', 'bid', 'announce'];
+const stateKey = () => `${M.seed}:${M.handNo}:${M.hand.phase}:${M.hand.play ? M.hand.play.trickNo + '.' + M.hand.play.trick.length : ''}:${M.hand.bid.actions.length}:${M.hand.ann ? M.hand.ann.round.length + '.' + M.hand.ann.turn + '.' + M.hand.ann.passes : ''}:${ui.tut ? 't' : ''}`;
 function thinkAndPlay(p, wait) {
   const w = thinkWorker();
   if (!w) return false;
@@ -2715,7 +2901,7 @@ function schedule() {
   }
   if (pd.player === 0) return;
   const d = pd.type === 'discard' ? 300 : pd.type === 'play' ? 700 : 850;
-  if (pd.type === 'play' && M.levels[pd.player] === 'pro' && thinkAndPlay(pd.player, delay(d))) return;
+  if (THINK_TYPES.includes(pd.type) && M.levels[pd.player] === 'pro' && thinkAndPlay(pd.player, delay(d))) return;
   ui.timer = setTimeout(() => {
     try { doAct(pd.player, AI.choose(M, M.levels[pd.player])); } catch (e) { console.error(e); ui.err = 'AI error: ' + e.message; }
     render(); schedule();
@@ -2754,7 +2940,11 @@ document.addEventListener('click', ev => {
     case 'bid': { const o = pd.options[+t.dataset.i]; human({ type: o.type, level: o.level }); return; }
     case 'card': {
       const c = t.dataset.c;
-      if (pd.type === 'play' && pd.player === 0 && !ui.showTrick && !ui.fx) human({ type: 'play', card: c }, t.getBoundingClientRect());
+      if (pd.type === 'play' && pd.player === 0 && !ui.showTrick && !ui.fx) {
+        if (ui.prefs.confirm && ui.lift !== c) { ui.lift = c; render(); return; } // first tap lifts the card
+        ui.lift = null;
+        human({ type: 'play', card: c }, t.getBoundingClientRect());
+      }
       else if (pd.type === 'discard' && pd.player === 0) {
         if (ui.sel.includes(c)) ui.sel = ui.sel.filter(x => x !== c);
         else if (ui.sel.length < pd.count) ui.sel.push(c);
@@ -2823,6 +3013,8 @@ document.addEventListener('click', ev => {
     } // fall through: back to where we came from
     case 'renameback': ui.modal = ui.rename && ui.rename.back === 'settings' ? 'settings' : null; ui.rename = null; render(); renderModal(); return;
     case 'closebg': if (ev.target === t) closeModal(); return;
+    case 'togglecounter': ui.prefs.counter = !ui.prefs.counter; save(); render(); renderModal(); return;
+    case 'toggleconfirm': ui.prefs.confirm = !ui.prefs.confirm; ui.lift = null; save(); render(); renderModal(); return;
     case 'toggleill': ui.prefs.illustrated = !ui.prefs.illustrated; M.illustrated = ui.prefs.illustrated; save(); renderModal(); return;
     case 'togglereview': ui.prefs.review = !ui.prefs.review; save(); renderModal(); return;
     case 'level': M.levels[+t.dataset.seat] = t.dataset.v; ui.prefs.levels = M.levels.slice(); save(); render(); renderModal(); return;

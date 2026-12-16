@@ -11,7 +11,10 @@
 const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : root.TarokkEngine;
 const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
-const FLAGS = (typeof process !== 'undefined' && process.env && process.env.TAROKK_AI) ? Object.fromEntries(process.env.TAROKK_AI.split(',').map(k => [k, true])) : {};
+// Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
+// less strength than before (+0.37 gold per player per hand); moving the kontra threshold made no difference.
+const TUNE = { bid: 2, kontra: 0 };
+const FLAGS = (typeof process !== 'undefined' && process.env && process.env.TAROKK_AI) ? Object.fromEntries(process.env.TAROKK_AI.split(',').map(k => k.includes('=') ? [k.split('=')[0], +k.split('=')[1]] : [k, true])) : {};
 
 function strength(hand) {
   const ts = hand.filter(isT);
@@ -36,6 +39,7 @@ function bid(m, p, level) {
   let s = strength(hand);
   if (level === 'novice') s += (rnd(m) - 0.5) * 5;
   if (level === 'seasoned' || level === 'pro') s += 0.3;
+  if (level === 'intermediate') s += TUNE.bid; // tuned for Intermediate; it didn't carry over to Seasoned
   let max = s < 9 ? 0 : s < 11 ? 1 : s < 13 ? 2 : s < 15.5 ? 3 : 4;
   if (level === 'novice') max = Math.min(max, 2);
   if (!hand.some(isHonour)) max = 0;
@@ -132,7 +136,7 @@ function announce(m, p, level) {
     if (md.kind === 'ultimo') { want(S + ':ultimo'); if (o.declare) a.declare = o.declare; }
   }
   if (!novice && h.ann.turns[p] === 0) {
-    const kontraAt = level === 'intermediate' ? 12 : 11.2;
+    const kontraAt = (level === 'intermediate' ? 12 : 11.2) + TUNE.kontra;
     if (S === 'D') {
       if (trullSafe(hand)) want('D:trull');
       // The declarer's partner with two honours: the declarer bid, so holds an honour, which must be
@@ -176,6 +180,10 @@ function announce(m, p, level) {
       if (md.kind === 'kontraGame') b.kontras.push('game');
       if (md.kind === 'ultimo') b.bonuses.push(S + ':ultimo');
     }
+    if (!E.validateAnnounce(h, p, b)) return b;
+    // never hand back something the rules refuse: try adding a kontra, then the bare minimum
+    for (const k of o.kontras) { const c = Object.assign({}, b, { kontras: b.kontras.concat([k.key]) }); if (!E.validateAnnounce(h, p, c)) return c; }
+    for (const d of [o.declare || 0, 0]) { const c = { type: 'announce', declare: d, bonuses: [], kontras: [] }; if (!E.validateAnnounce(h, p, c)) return c; }
     return b;
   }
   return a;
@@ -512,7 +520,29 @@ function handConstraints(h, p) {
     if (c && !played[it.by].includes(c)) cons[it.by].cards.push(c);
   }
   for (let q = 0; q < 4; q++) if (cons[q].honour && played[q].some(isHonour)) cons[q].honour = false;
+  // softer hints from the bidding: who passed straight away, and how high each player went
+  for (let q = 0; q < 4; q++) {
+    const acts = h.bid.actions.filter(a => a.p === q);
+    cons[q].played = played[q];
+    cons[q].passedFirst = acts.length > 0 && acts[0].type === 'pass';
+    cons[q].maxBid = Math.max(0, ...acts.filter(a => a.type === 'bid' && !a.cue).map(a => a.level));
+  }
   return cons;
+}
+// How well a guessed hand fits the way its owner bid (1 = fits, lower = less likely). Judged on the hand
+// they held when the play began: what they still hold plus what they have played.
+function bidFit(c, hand) {
+  if (FLAGS.noSoft || !c.played) return 1;
+  return bidLikelihood(c.passedFirst, c.maxBid, hand.concat(c.played));
+}
+// Roughly how likely a hand is to have bid the way its owner did (the AI's own bidding as the guide).
+function bidLikelihood(passedFirst, maxBid, hand) {
+  const s = strength(hand);
+  let w = 1;
+  if (passedFirst && hand.some(isHonour)) w *= s >= 13 ? 0.1 : s >= 11 ? 0.25 : s >= 9.5 ? 0.6 : 1;
+  const need = [0, 9, 10.5, 12.5, 14.5][Math.min(4, maxBid)];
+  if (maxBid >= 1) w *= s < need - 1.5 ? 0.1 : s < need ? 0.35 : 1;
+  return w;
 }
 function fits(w, cons, p) {
   for (const q of Object.keys(w.hands)) {
@@ -524,9 +554,16 @@ function fits(w, cons, p) {
   return true;
 }
 function sampleWorldFit(m, p, cons) {
-  let w = null;
-  for (let i = 0; i < 25; i++) { w = sampleWorld(m, p); if (!w || fits(w, cons, p)) return w; }
-  return w; // couldn't satisfy everything: use the last guess
+  let w = null, fallback = null;
+  for (let i = 0; i < 40; i++) {
+    w = sampleWorld(m, p);
+    if (!w) return w;
+    if (!fits(w, cons, p)) continue;
+    fallback = fallback || w;
+    const wt = Object.keys(w.hands).reduce((a, q) => a * bidFit(cons[q], w.hands[q]), 1);
+    if (rnd(m) < wt) return w;
+  }
+  return fallback || w; // couldn't satisfy everything: use the best guess we have
 }
 function buildSim(m, p, w) {
   const h = m.hand;
@@ -608,16 +645,145 @@ function play(m, p, level, opts) {
   }
 }
 
+// ---------- Bids and announcements by search (Pro, with time to think) ----------
+// Deal the cards this player can't see (others' hands, their discards, the talon) at random, keeping
+// what the table has shown: bidders hold an honour, an invitation shows its card, declared tarokk counts
+// are exact, shown discards stay put. Then play the whole hand out from each choice and keep the best.
+function sampleHidden(m, p) {
+  const h = m.hand;
+  const fixed = new Set(h.hands[p].concat(h.skartBy[p], h.shownSkart || []));
+  const pool0 = E.fullDeck().filter(c => !fixed.has(c));
+  const others = [0, 1, 2, 3].filter(q => q !== p);
+  const cue = h.bid.cue && h.bid.cue.by !== p && h.bid.cue.by >= 0 ? h.bid.cue : null;
+  const bidders = new Set(h.bid.actions.filter(a => a.type === 'bid' && !(h.bid.proba && a.p === h.declarer)).map(a => a.p));
+  const bidInfo = {};
+  for (const q of others) {
+    const acts = h.bid.actions.filter(a => a.p === q);
+    bidInfo[q] = { passedFirst: acts.length > 0 && acts[0].type === 'pass',
+      maxBid: Math.max(0, ...acts.filter(a => (a.type === 'bid' || a.type === 'hold') && !(h.bid.proba && q === h.declarer)).map(a => a.level)) };
+  }
+  let fallback = null;
+  for (let tries = 0; tries < 80; tries++) {
+    const pool = pool0.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd(m) * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const hands = {}, skart = {};
+    if (cue) { pool.splice(pool.indexOf(cue.card), 1); }
+    for (const q of others) {
+      hands[q] = cue && q === cue.by ? [cue.card] : [];
+      while (hands[q].length < h.hands[q].length) hands[q].push(pool.pop());
+      const shown = q === h.declarer ? (h.shownSkart || []).slice() : [];
+      skart[q] = shown.concat(pool.splice(0, h.skartBy[q].length - shown.length));
+    }
+    const talon = pool.splice(0, h.talon.length);
+    if (pool.length) continue; // sizes didn't add up
+    const ok = others.every(q => (!bidders.has(q) || hands[q].some(isHonour)) &&
+      (!h.ann || !h.ann.declared[q] || hands[q].filter(isT).length === h.ann.declared[q]) &&
+      // a player who has shown their side holds the called card exactly when they're the declarer's partner
+      (!h.ann || !h.called || q === h.declarer || !h.ann.pub[q] || (h.ann.pub[q] === 'D') === hands[q].includes(h.called)));
+    if (!ok) continue;
+    // hands that don't fit the bidding are kept only sometimes (and the first fitting one as a fallback)
+    const wt = FLAGS.noSoft ? 1 : others.reduce((a, q) => a * bidLikelihood(bidInfo[q].passedFirst, bidInfo[q].maxBid, hands[q]), 1);
+    if (rnd(m) >= wt && tries < 79) { if (!fallback) fallback = { hands, skart, talon }; continue; }
+    const sim = JSON.parse(JSON.stringify(m));
+    const s = sim.hand;
+    for (const q of others) { s.hands[q] = E.sortHand(hands[q]); s.skartBy[q] = skart[q]; }
+    s.talon = talon;
+    if (s.declarer >= 0) { s.skartD = s.skartBy[s.declarer].slice(); s.skartO = [0, 1, 2, 3].filter(q => q !== s.declarer).flatMap(q => s.skartBy[q]); }
+    if (s.called) {
+      let partner = -1, skartBy = -1;
+      for (let q = 0; q < 4; q++) { if (s.hands[q].includes(s.called)) partner = q; if (s.skartBy[q].includes(s.called)) skartBy = q; }
+      s.alone = partner === -1 || partner === s.declarer;
+      s.partner = s.alone ? -1 : partner;
+      s.calledSkartBy = skartBy;
+      s.side = [0, 1, 2, 3].map(q => (q === s.declarer || q === s.partner ? 'D' : 'O'));
+    }
+    return sim;
+  }
+  return null;
+}
+// Play a simulated hand to the end: Intermediate rules for the decisions, sharp play-outs for the cards.
+// Returns null if the sampled deal turns out not to fit the game so far (it is then skipped).
+function finishHand(sim) {
+  try {
+    for (let guard = 0; guard < 300; guard++) {
+      const pd = E.pending(sim);
+      if (pd.type === 'end' || pd.type === 'over') break;
+      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: heuristicPlay(sim, pd.player, pd.legal, true) }); }
+      else E.act(sim, pd.player, choose(sim, 'intermediate'));
+    }
+  } catch (e) { return null; }
+  return sim.hand.result ? sim.hand.result.deltas : [0, 0, 0, 0];
+}
+function announceCandidates(m, p, base) {
+  const h = m.hand, o = E.announceOptions(h, p);
+  const mand = { bonuses: [], kontras: [] };
+  for (const md of o.mandatory) { if (md.kind === 'kontraGame') mand.kontras.push('game'); if (md.kind === 'ultimo') mand.bonuses.push(h.side[p] + ':ultimo'); }
+  const out = [base, { type: 'announce', declare: base.declare, bonuses: mand.bonuses.slice(), kontras: mand.kontras.slice() }];
+  const KEY_TYPES = ['trull', 'kings4', 'ultimo', 'double', 'volat', 'xxi'];
+  for (const b of o.bonuses) if (KEY_TYPES.includes(b.type)) {
+    const has = base.bonuses.includes(b.key);
+    if (has && mand.bonuses.includes(b.key)) continue;
+    out.push(Object.assign({}, base, { bonuses: has ? base.bonuses.filter(k => k !== b.key) : base.bonuses.concat([b.key]) }));
+  }
+  for (const k of o.kontras) {
+    if (k.level > 2) continue; // re-kontras past the second multiply the stakes past what a search this rough should bet on
+    const has = base.kontras.includes(k.key);
+    if (has && mand.kontras.includes(k.key)) continue;
+    out.push(Object.assign({}, base, { kontras: has ? base.kontras.filter(x => x !== k.key) : base.kontras.concat([k.key]) }));
+  }
+  const seen = new Set();
+  return out.filter(a => { const j = JSON.stringify([a.declare, a.bonuses.slice().sort(), a.kontras.slice().sort()]); if (seen.has(j) || E.validateAnnounce(h, p, a)) return false; seen.add(j); return true; }).slice(0, 9);
+}
+// Try each choice on the same sampled deals; move away from the rule-of-thumb choice (first) only
+// when another does clearly better on average.
+function searchChoice(m, p, cands, opts) {
+  if (cands.length < 2) return cands[0];
+  const vals = cands.map(() => []);
+  const nMax = opts.samples || 200, deadline = opts.ms ? now() + opts.ms : 0;
+  let n = 0;
+  for (let i = 0; i < nMax * 2 && n < nMax; i++) {
+    if (deadline && n >= 12 && now() > deadline) break;
+    const w = sampleHidden(m, p);
+    if (!w) break;
+    const wJSON = JSON.stringify(w);
+    const got = cands.map(a => { const sim = JSON.parse(wJSON); try { E.act(sim, p, a); } catch (e) { return null; } const d = finishHand(sim); return d && d[p]; });
+    if (got.some(v => v == null)) continue;
+    got.forEach((v, k) => vals[k].push(v));
+    n++;
+  }
+  if (n < 8) return cands[0];
+  // Compare each choice with the rule-of-thumb one deal by deal, and switch only when the gain is
+  // clearly more than luck: at least 0.3 gold a hand and 2.5 standard errors.
+  let best = 0, bestGain = 0;
+  for (let k = 1; k < cands.length; k++) {
+    const d = vals[k].map((v, i) => v - vals[0][i]);
+    const mean = d.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1));
+    if (mean > Math.max(0.3, 2.5 * sd / Math.sqrt(n)) && mean > bestGain) { best = k; bestGain = mean; }
+  }
+  return cands[best];
+}
+
 function choose(m, level, opts) {
   const pd = E.pending(m);
   const p = pd.player;
   level = level || (m.levels && m.levels[p]) || 'intermediate';
   switch (pd.type) {
-    case 'bid': { const o = bid(m, p, level); return { type: o.type, level: o.level }; }
+    case 'bid': {
+      const o = bid(m, p, level), base = { type: o.type, level: o.level };
+      if (level !== 'pro' || !opts || FLAGS.noSearchBids) return base;
+      const cands = [base].concat(pd.options.map(x => ({ type: x.type, level: x.level }))
+        .filter(x => !(x.type === base.type && x.level === base.level)));
+      return searchChoice(m, p, cands, opts);
+    }
     case 'discard': return { type: 'discard', cards: discard(m, p, level) };
     case 'annul': return { type: 'annul', yes: annul(m, p) };
     case 'call': return { type: 'call', card: call(m, p) };
-    case 'announce': return announce(m, p, level);
+    case 'announce': {
+      const base = announce(m, p, level);
+      if (level !== 'pro' || !opts || FLAGS.noSearchAnn) return base;
+      return searchChoice(m, p, announceCandidates(m, p, base), opts);
+    }
     case 'play': return { type: 'play', card: play(m, p, level, opts) };
     default: return null;
   }
