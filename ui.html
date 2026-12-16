@@ -46,7 +46,7 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;background:linea
 .coins{font-size:12px;font-weight:700;color:var(--gold2);display:inline-flex;align-items:center;gap:4px}
 .coins.low{color:var(--bad)}
 .coin{display:inline-block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,var(--gold) 55%,#8a6420);box-shadow:0 0 0 1px #6b4d17}
-.card.img .ix{background:#fbf4e2ee;border:1px solid #c9a24a;border-radius:4px;padding:2px 3px 2px;left:2px;top:2px;color:#7a1018;box-shadow:0 1px 2px #0004}
+.card.img .ix{background:#fffaf0f2;border:1px solid #c9a24a;border-radius:calc(var(--cw) * .05);padding:2px 3px;left:3px;top:3px;color:#7a1018;box-shadow:0 1px 3px #0005}
 .card.img .ix.red{color:var(--red)} .card.img .ix.blk{color:var(--black)}
 .hat{position:absolute;top:-14px;right:-8px;font-size:20px;filter:drop-shadow(0 1px 1px #000)}
 .pile{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);background:none;border:0;padding:2px;min-height:24px}
@@ -103,8 +103,6 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 #zoom[hidden]{display:none}
 .zoomwrap{display:flex;flex-direction:column;align-items:center;gap:10px;animation:zpop .18s cubic-bezier(.2,.8,.3,1.2)}
 .zoomwrap .card{box-shadow:0 12px 44px #000;border-radius:calc(var(--cw) * .07)}
-.zoomwrap .card .ix{font-size:calc(var(--cw) * .075);left:calc(var(--cw) * .025);top:calc(var(--cw) * .025)}
-.zoomwrap .card .ix i{font-size:calc(var(--cw) * .08)}
 .zcap{color:var(--cream);font-family:Georgia,serif;font-size:18px;text-align:center}
 .zcap small{display:block;color:var(--muted);font-family:inherit;font-size:12px;margin-top:3px}
 @keyframes zfade{from{opacity:0}}
@@ -140,8 +138,11 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 .card{position:relative;width:var(--cw);height:var(--ch);border-radius:7px;background:var(--cream);color:var(--ink);box-shadow:0 2px 6px #0009;border:1px solid #c9b68a;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .card img{pointer-events:none;-webkit-user-drag:none}
 .card .in{position:absolute;inset:3px;border-radius:5px;border:1px solid #d6c08a}
-.card .ix{position:absolute;left:4px;top:3px;font-family:Georgia,serif;font-weight:700;font-size:12px;line-height:1;letter-spacing:-.3px}
-.card .ix i{display:block;font-style:normal;font-size:13px;margin-top:1px}
+.card .ix{position:absolute;left:calc(var(--cw) * .04);top:calc(var(--cw) * .035);font-family:Georgia,serif;font-weight:700;font-size:clamp(12px,calc(var(--cw) * .18),22px);line-height:.95;letter-spacing:-.5px;text-align:center;min-width:.9em}
+.card .ix i{display:block;font-style:normal;font-size:clamp(13px,calc(var(--cw) * .22),26px);line-height:1;margin-top:.04em}
+.card .ix.tk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:800;letter-spacing:-.04em;font-size:clamp(13px,calc(var(--cw) * .21),26px)}
+/* optional four-colour suits (Settings): diamonds blue, clubs green */
+.four .card .ix.sD,.four .card.sD{color:#1f5fbf} .four .card .ix.sC,.four .card.sC{color:#1c7a3c}
 .card .bg{position:absolute;inset:0;display:grid;place-items:center;font-family:Georgia,serif}
 .card.t{background:linear-gradient(160deg,#fffaf0,var(--cream) 50%,var(--cream2))}
 .card.t .in{border:2px solid var(--gold);box-shadow:inset 0 0 0 2px #fff8,inset 0 0 0 3px #e6c97a}
@@ -185,7 +186,7 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 .cardrow .card{--cw:44px;--ch:68px}
 .cardrow .card .band{display:none}
 .rp .cardrow .card{--cw:34px;--ch:53px}
-.rp .cardrow .card .ix{font-size:10px;padding:1px 2px}
+.rp .cardrow .card .ix{padding:1px 2px}
 .rp .cardrow{gap:0;flex-wrap:nowrap}
 .rp .cardrow .card + .card{margin-left:-5px}
 .rp .trk .no{width:54px}
@@ -359,6 +360,9 @@ const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const MS_ART = window.MS_ART || {};
 // user-supplied TAROKK_ART wins; otherwise the Mitz & Simz drawings when that style is chosen
 const artFor = c => ART[c] || (ui.prefs.art === 'ms' ? MS_ART[c] : null);
+// The corner mark is what shows of a card in a fanned hand: big, plain numbers for tarokks
+// (the Roman numeral stays on the face), a big rank and suit for the rest.
+function cornerT(c) { return `<div class="ix tk">${c === 'T22' ? '★' : E.tv(c)}</div>`; }
 function cardHTML(c, cls, extra) {
   cls = cls || ''; extra = extra || '';
   if (!c) {
@@ -368,26 +372,26 @@ function cardHTML(c, cls, extra) {
   }
   if (artFor(c)) {
     let ix;
-    if (E.isT(c)) ix = `<div class="ix">${c === 'T22' ? '★' : E.roman(E.tv(c))}</div>`;
+    if (E.isT(c)) ix = cornerT(c);
     else {
       const red = c[0] === 'H' || c[0] === 'D';
-      ix = `<div class="ix ${red ? 'red' : 'blk'}">${c[1] === 'X' ? (red ? 'A' : '10') : c[1]}<i>${{ H: '♥', D: '♦', C: '♣', S: '♠' }[c[0]]}</i></div>`;
+      ix = `<div class="ix ${red ? 'red' : 'blk'} s${c[0]}">${c[1] === 'X' ? (red ? 'A' : '10') : c[1]}<i>${{ H: '♥', D: '♦', C: '♣', S: '♠' }[c[0]]}</i></div>`;
     }
     return `<div class="card img ${cls}" data-c="${c}" ${extra} aria-label="${esc(E.cardName(c))}"><img src="${esc(artFor(c))}" alt="">${ix}</div>`;
   }
   if (E.isT(c)) {
     const n = E.tv(c);
-    if (n === 22) return `<div class="card t hon skiz ${cls}" data-c="${c}" ${extra} aria-label="Skíz"><div class="in"></div><div class="ix">★</div><div class="bg"><b>★</b></div><div class="band">SKÍZ</div></div>`;
+    if (n === 22) return `<div class="card t hon skiz ${cls}" data-c="${c}" ${extra} aria-label="Skíz"><div class="in"></div>${cornerT(c)}<div class="bg"><b>★</b></div><div class="band">SKÍZ</div></div>`;
     const r = E.roman(n);
     const hon = n === 1 || n === 21;
-    return `<div class="card t ${hon ? 'hon' : ''} ${cls}" data-c="${c}" ${extra} aria-label="Tarokk ${r}"><div class="in"></div><div class="ix">${r}</div><div class="bg"><b>${r}</b></div>${n === 1 ? '<div class="band">PAGÁT</div>' : ''}</div>`;
+    return `<div class="card t ${hon ? 'hon' : ''} ${cls}" data-c="${c}" ${extra} aria-label="Tarokk ${r}"><div class="in"></div>${cornerT(c)}<div class="bg"><b>${r}</b></div>${n === 1 ? '<div class="band">PAGÁT</div>' : ''}</div>`;
   }
   const sym = { H: '♥', D: '♦', C: '♣', S: '♠' }[c[0]];
   const red = c[0] === 'H' || c[0] === 'D';
   const r = c[1] === 'X' ? (red ? 'A' : '10') : c[1];
   const word = { K: 'KING', Q: 'QUEEN', C: 'CAVALIER', J: 'JACK', X: red ? 'ACE' : 'TEN' }[c[1]];
   const court = 'KQCJ'.includes(c[1]);
-  return `<div class="card s ${red ? 'red' : 'blk'} ${court ? 'court' : ''} ${cls}" data-c="${c}" data-r="${r}" ${extra} aria-label="${E.cardName(c)}"><div class="in"></div><div class="ix">${r}<i>${sym}</i></div><div class="bg">${court ? '<strong>' + r + '</strong>' : ''}<span>${sym}</span><em>${word}</em></div></div>`;
+  return `<div class="card s ${red ? 'red' : 'blk'} s${c[0]} ${court ? 'court' : ''} ${cls}" data-c="${c}" data-r="${r}" ${extra} aria-label="${E.cardName(c)}"><div class="in"></div><div class="ix">${r}<i>${sym}</i></div><div class="bg">${court ? '<strong>' + r + '</strong>' : ''}<span>${sym}</span><em>${word}</em></div></div>`;
 }
 function tricksWon(h, p) {
   if (!h.play) return [];
@@ -417,6 +421,7 @@ function pileHTML(h, p) {
 
 // ---------- rendering ----------
 function render() {
+  document.body.classList.toggle('four', ui.prefs.suits === 'four');
   // remember where the talon is on screen, so it can fly out from exactly there after the bidding
   const tc = document.querySelectorAll('#talon .card');
   if (tc.length) ui.talonRects = [...tc].map(e => e.getBoundingClientRect());
@@ -458,7 +463,7 @@ function render() {
 // Card sizes follow the screen: the hand scales with width and height; the trick fills the felt.
 function sizeCards() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  const cw = Math.round(Math.max(60, Math.min(vw * 0.2, vh * 0.13, 150))); // the hand gets priority over the table
+  const cw = Math.round(Math.max(60, Math.min(vw * 0.24, vh * 0.14, 170))); // the hand gets priority over the table
   const root = document.documentElement.style;
   if (root.getPropertyValue('--cw') !== cw + 'px') { root.setProperty('--cw', cw + 'px'); root.setProperty('--ch', Math.round(cw * 1.545) + 'px'); }
 }
@@ -801,6 +806,7 @@ function settingsHTML() {
   <h3>Table</h3>
   <div class="set"><div>Illustrated bonuses<div class="hint">Adds centrum, the birds, the uhus and king ultimó. Applies from the next deal.</div></div><button class="chip" data-act="toggleill" aria-pressed="${p.illustrated}">${p.illustrated ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Caught XXI doubles the next four deals</div><button class="chip" data-act="togglexxi" aria-pressed="${p.xxiDouble}">${p.xxiDouble ? 'On' : 'Off'}</button></div>
+  <div class="set"><div>Suit colours</div><div class="row"><button class="chip" data-act="suits" data-v="two" aria-pressed="${p.suits !== 'four'}">Red &amp; black</button><button class="chip" data-act="suits" data-v="four" aria-pressed="${p.suits === 'four'}">Four colours</button></div></div>
   <div class="set"><div>Card art</div><div class="row"><button class="chip" data-act="art" data-v="ms" aria-pressed="${p.art === 'ms'}">Mitz &amp; Simz</button><button class="chip" data-act="art" data-v="plain" aria-pressed="${p.art !== 'ms'}">Plain</button></div></div>
   <div class="set"><div>Look back at my won tricks<div class="hint">Many tables only allow a look at the last trick.</div></div><button class="chip" data-act="togglereview" aria-pressed="${p.review}">${p.review ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Sound effects</div><button class="chip" data-act="togglesound" aria-pressed="${p.sound}">${p.sound ? 'On' : 'Off'}</button></div>
@@ -1071,6 +1077,7 @@ document.addEventListener('click', ev => {
     case 'rulesref': ui.modal = 'rules'; render(); renderModal(); if (t.dataset.sec) { const e = document.getElementById('r-' + t.dataset.sec); if (e) e.scrollIntoView(); } return;
     case 'togglexxi': ui.prefs.xxiDouble = !ui.prefs.xxiDouble; M.xxiDouble = ui.prefs.xxiDouble; save(); renderModal(); return;
     case 'art': ui.prefs.art = t.dataset.v; save(); render(); renderModal(); return;
+    case 'suits': ui.prefs.suits = t.dataset.v === 'four' ? 'four' : 'two'; save(); render(); renderModal(); return;
     case 'coins': ui.prefs.coins = +t.dataset.v; save(); renderModal(); return;
     case 'lasttrick': case 'mytricks': ev.stopPropagation(); ui.modal = act; render(); return;
     case 'scores': case 'log': case 'rules': case 'settings':
@@ -1421,6 +1428,11 @@ function explainPlay(h, pd, card) {
   const keepPag = hand.includes('T1') && card !== 'T1' && hand.filter(E.isT).length > 1 ? ' Keep the Pagát back if you can: winning the last trick with it is a bonus, and losing it there costs 5.' : '';
   if (!tr.length) {
     if (E.isKing(card)) return `Lead the <b>${nm(card)}</b>. Kings are worth 5 and usually win early, before anyone has run out of the suit.` + keepPag;
+    const longAlly = [1, 2, 3].find(q => h.ann.declared[q] >= 8 && AI.relation(h, 0, q) === 'ally');
+    if (E.isT(card) && longAlly != null) return `Lead the <b>${nm(card)}</b>. ${esc(N(longAlly))} declared ${h.ann.declared[longAlly]} tarokks, so draw the other side’s tarokks for them: their long tarokks then win the rest.` + keepPag;
+    if (E.isT(card) && h.ann.declared[0] >= 8) return `Lead the <b>${nm(card)}</b>. With ${h.ann.declared[0]} tarokks, drawing everyone else’s tarokks first leaves yours in charge.` + keepPag;
+    if (E.isT(card) && hand.includes('T22') && card !== 'T22' && !h.play.tricks.some(t => t.cards.some(x => x.c === 'T21')) && !hand.includes('T21'))
+      return `Lead the <b>${nm(card)}</b>. You hold the Skíz: every round of tarokks leaves the XXI’s owner with fewer ways to keep it back, until it has to come out and you can catch it.` + keepPag;
     if (E.isT(card) && h.side[0] === 'D') return `Lead the <b>${nm(card)}</b>. Leading tarokks pulls the defenders’ tarokks out, so your kings and high cards are safer later.` + keepPag;
     if (E.isT(card)) return `Lead the <b>${nm(card)}</b>, a modest tarokk that won’t give much away.` + keepPag;
     return `Lead the <b>${nm(card)}</b>. ` + (E.points(card) <= 2 ? 'It’s cheap, and it makes the others spend cards.' : 'Playing the hand out many ways, this lead came out best: it draws the suit out while your tarokks stay in reserve.') + keepPag;
@@ -1430,6 +1442,8 @@ function explainPlay(h, pd, card) {
   const xxi = tr.find(x => x.c === 'T21');
   if (card === 'T22' && xxi) return cons + `Play the <b>Skíz</b> to catch ${esc(N(xxi.p))}’s XXI. Catching it is worth 21 to your side!`;
   const led = E.suitOf(tr[0].c);
+  if (card === 'T21' && !hand.includes('T22') && !h.play.tricks.some(t => t.cards.some(x => x.c === 'T22')))
+    return cons + `Play the <b>XXI</b> now, while it’s safe: ${tr.length === 3 ? 'you’re last, so' : 'nobody still to play can hold it, so'} the Skíz can’t catch it this time. Kept for later, it could be forced out into the Skíz.`;
   if (E.beats(card, cur.c, led)) {
     if (tr.length === 3) return cons + `Win the trick with the <b>${nm(card)}</b>${pts >= 3 ? ` and its ${pts} points` : ''}. You’re last to play, so nobody can beat it.` + keepPag;
     const low = E.isT(card) && E.tv(card) <= 12;
@@ -1466,7 +1480,7 @@ function explain(pd) {
       if (rec.declare) parts.push(`<b>Declare your ${rec.declare} tarokks</b>: everyone pays you ${rec.declare === 9 ? 2 : 1}. (Undeclared, you could only claim from your partner.)`);
       for (const k of rec.bonuses || []) {
         const t = k.split(':')[1];
-        parts.push(t === 'trull' ? '<b>Announce trull</b>: you hold all three honours.' : t === 'ultimo' ? '<b>Announce pagát ultimó</b>: you have enough tarokks to keep the Pagát until the last trick.' : `<b>Announce ${E.BONUS[t].name.toLowerCase()}</b>.`);
+        parts.push(t === 'trull' ? '<b>Announce trull</b>: you hold all three honours, with enough tarokks to keep the Pagát safe.' : t === 'ultimo' ? '<b>Announce pagát ultimó</b>: your long tarokks and top honours can draw everyone else’s, so the Pagát should survive to the last trick.' : `<b>Announce ${E.BONUS[t].name.toLowerCase()}</b>.`);
       }
       for (const k of rec.kontras || []) parts.push(k === 'game' ? '<b>Kontra the game</b>: your hand is strong enough to expect the declarer to lose. It doubles the stakes.' : `<b>Kontra</b> their ${E.itemLabel(h.items[k]).toLowerCase()}: your cards make it unlikely to succeed.`);
       if (!parts.length) parts.push('Nothing here is worth the risk, so <b>pass</b>.');

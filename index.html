@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-iG+5Hew9HJBRariKFwu6eTOHVx881oKqgzrMWJILXOU=' 'sha256-jIIiEIrdFQIMqzzobt4T3Fr/OezYcv7F+i+Qv3P468g=' 'sha256-mw4KEB7zogGDUyXeV3H/q7djG5bh/ZlY6knQ3yCVP38=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-hRkwgM5Kt3Eqng5jtw4OY5nIXTfnWqH38ZgXt+YzWcI='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-iG+5Hew9HJBRariKFwu6eTOHVx881oKqgzrMWJILXOU=' 'sha256-ENU6yyIIhGewQ5Um/hCZNBZ08S1VydAfgobyzxwkdx8=' 'sha256-VTLbbfvzuc81EjzvOxqa5KSCjAltD5rBosNgZ/BweRw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-r+1tCtVfxGSF36JIECwI0h1vG/T7BiR2ZP2ZR4Vlc0U='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -48,7 +48,7 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;background:linea
 .coins{font-size:12px;font-weight:700;color:var(--gold2);display:inline-flex;align-items:center;gap:4px}
 .coins.low{color:var(--bad)}
 .coin{display:inline-block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,var(--gold) 55%,#8a6420);box-shadow:0 0 0 1px #6b4d17}
-.card.img .ix{background:#fbf4e2ee;border:1px solid #c9a24a;border-radius:4px;padding:2px 3px 2px;left:2px;top:2px;color:#7a1018;box-shadow:0 1px 2px #0004}
+.card.img .ix{background:#fffaf0f2;border:1px solid #c9a24a;border-radius:calc(var(--cw) * .05);padding:2px 3px;left:3px;top:3px;color:#7a1018;box-shadow:0 1px 3px #0005}
 .card.img .ix.red{color:var(--red)} .card.img .ix.blk{color:var(--black)}
 .hat{position:absolute;top:-14px;right:-8px;font-size:20px;filter:drop-shadow(0 1px 1px #000)}
 .pile{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);background:none;border:0;padding:2px;min-height:24px}
@@ -105,8 +105,6 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 #zoom[hidden]{display:none}
 .zoomwrap{display:flex;flex-direction:column;align-items:center;gap:10px;animation:zpop .18s cubic-bezier(.2,.8,.3,1.2)}
 .zoomwrap .card{box-shadow:0 12px 44px #000;border-radius:calc(var(--cw) * .07)}
-.zoomwrap .card .ix{font-size:calc(var(--cw) * .075);left:calc(var(--cw) * .025);top:calc(var(--cw) * .025)}
-.zoomwrap .card .ix i{font-size:calc(var(--cw) * .08)}
 .zcap{color:var(--cream);font-family:Georgia,serif;font-size:18px;text-align:center}
 .zcap small{display:block;color:var(--muted);font-family:inherit;font-size:12px;margin-top:3px}
 @keyframes zfade{from{opacity:0}}
@@ -142,8 +140,11 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 .card{position:relative;width:var(--cw);height:var(--ch);border-radius:7px;background:var(--cream);color:var(--ink);box-shadow:0 2px 6px #0009;border:1px solid #c9b68a;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .card img{pointer-events:none;-webkit-user-drag:none}
 .card .in{position:absolute;inset:3px;border-radius:5px;border:1px solid #d6c08a}
-.card .ix{position:absolute;left:4px;top:3px;font-family:Georgia,serif;font-weight:700;font-size:12px;line-height:1;letter-spacing:-.3px}
-.card .ix i{display:block;font-style:normal;font-size:13px;margin-top:1px}
+.card .ix{position:absolute;left:calc(var(--cw) * .04);top:calc(var(--cw) * .035);font-family:Georgia,serif;font-weight:700;font-size:clamp(12px,calc(var(--cw) * .18),22px);line-height:.95;letter-spacing:-.5px;text-align:center;min-width:.9em}
+.card .ix i{display:block;font-style:normal;font-size:clamp(13px,calc(var(--cw) * .22),26px);line-height:1;margin-top:.04em}
+.card .ix.tk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:800;letter-spacing:-.04em;font-size:clamp(13px,calc(var(--cw) * .21),26px)}
+/* optional four-colour suits (Settings): diamonds blue, clubs green */
+.four .card .ix.sD,.four .card.sD{color:#1f5fbf} .four .card .ix.sC,.four .card.sC{color:#1c7a3c}
 .card .bg{position:absolute;inset:0;display:grid;place-items:center;font-family:Georgia,serif}
 .card.t{background:linear-gradient(160deg,#fffaf0,var(--cream) 50%,var(--cream2))}
 .card.t .in{border:2px solid var(--gold);box-shadow:inset 0 0 0 2px #fff8,inset 0 0 0 3px #e6c97a}
@@ -187,7 +188,7 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 .cardrow .card{--cw:44px;--ch:68px}
 .cardrow .card .band{display:none}
 .rp .cardrow .card{--cw:34px;--ch:53px}
-.rp .cardrow .card .ix{font-size:10px;padding:1px 2px}
+.rp .cardrow .card .ix{padding:1px 2px}
 .rp .cardrow{gap:0;flex-wrap:nowrap}
 .rp .cardrow .card + .card{margin-left:-5px}
 .rp .trk .no{width:54px}
@@ -1220,6 +1221,21 @@ function call(m, p) {
 }
 
 // ---------- Announcements ----------
+// Trull with all three honours in hand: the only risk is the pagát being caught, and with a few
+// tarokks to spare it can be kept back (it was announced too rarely before, Dec 2026).
+function trullSafe(hand) {
+  if (FLAGS.oldTrull) return ['T1', 'T21', 'T22'].every(c => hand.includes(c)) && hand.filter(isT).length >= 6;
+  return ['T1', 'T21', 'T22'].every(c => hand.includes(c)) && hand.filter(isT).length >= 4;
+}
+// Pagát ultimó needs the last trump standing: long tarokks and the top honours to draw the others'.
+// The old rule (9 tarokks, or 8 with one honour) lost too often.
+function ultimoSafe(h, p) {
+  const hand = h.hands[p], nT = hand.filter(isT).length;
+  if (!hand.includes('T1')) return false;
+  if (FLAGS.oldUlt) return h.side[p] === 'D' ? (nT >= 9 || (nT >= 8 && (hand.includes('T21') || hand.includes('T22')))) : nT >= 9;
+  const tops = ['T22', 'T21', 'T20', 'T19'].filter(c => hand.includes(c)).length;
+  return (nT >= 9 && tops >= 1) || (nT >= 8 && hand.includes('T22') && hand.includes('T21'));
+}
 function announce(m, p, level) {
   const h = m.hand, hand = h.hands[p];
   const o = E.announceOptions(h, p);
@@ -1238,13 +1254,19 @@ function announce(m, p, level) {
   if (!novice && h.ann.turns[p] === 0) {
     const kontraAt = level === 'intermediate' ? 12 : 11.2;
     if (S === 'D') {
-      if (has('T1') && has('T21') && has('T22') && nT >= 6) want('D:trull');
+      if (trullSafe(hand)) want('D:trull');
+      // The declarer's partner with two honours: the declarer bid, so holds an honour, which must be
+      // the third. Trull is all but certain, worth showing the partnership for.
+      const sure = !FLAGS.noSureTrull && p !== h.declarer && h.called && has(h.called) && !h.bid.proba &&
+        ['T1', 'T21', 'T22'].filter(has).length === 2 && nT >= 4;
+      if (sure) { want('D:trull'); a.sure = true; }
       if (hand.filter(isKing).length === 4 && nT >= 6 && has('T22')) want('D:kings4');
-      if (has('T1') && (nT >= 9 || (nT >= 8 && (has('T21') || has('T22'))))) want('D:ultimo');
+      if (ultimoSafe(h, p)) want('D:ultimo');
       if (s >= 18.5) want('D:double');
     } else {
       if (s >= kontraAt && h.items.game.kontra === 0) kon('game');
-      if (has('T1') && nT >= 9) want('O:ultimo');
+      if (trullSafe(hand)) want('O:trull');
+      if (ultimoSafe(h, p)) want('O:ultimo');
     }
   }
   if (!novice) for (const k of o.kontras) {
@@ -1263,7 +1285,8 @@ function announce(m, p, level) {
       default: if (E.BONUS[it.type].ill && nT >= 6 && (has('T22') || has('T21'))) kon(k.key);
     }
   }
-  if (a.bonuses.length && !a.kontras.length && h.ann.pub[p] == null && h.ann.ref !== S) {
+  const sure = a.sure; delete a.sure;
+  if (a.bonuses.length && !a.kontras.length && h.ann.pub[p] == null && h.ann.ref !== S && !sure) {
     if (S === 'O' && o.kontras.some(k => k.key === 'game') && s >= 9) a.kontras.push('game');
     else a.bonuses = [];
   }
@@ -1416,6 +1439,17 @@ function heuristicPlay(m, p, legal, track) {
       if (top.length) return top.sort((a, b) => tv(a) - tv(b))[0];
       return lowest(ts, ['T1', 'T22', 'T21']);
     }
+    // a partner (or I) declared 8 or 9 tarokks: draw the others' tarokks for them
+    const longAlly = [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || rel_(q) === 'ally'));
+    if (!FLAGS.noLongLead && longAlly && ts.length && unseen.some(v => v !== 1)) {
+      const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
+      return top.length ? top.sort((a, b) => tv(a) - tv(b))[0] : lowest(ts, keep.concat(['T22']));
+    }
+    // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
+    if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= 3) {
+      const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
+      if (low.length) return lowest(low, []);
+    }
     let kings = legal.filter(isKing);
     if (track) kings = kings.filter(c => others.every(q => rel_(q) === 'ally' || !vd[q][c[0]] || vd[q].T));
     else kings = kings.filter(c => suitPlayed(h, c[0]) === 0);
@@ -1450,6 +1484,11 @@ function heuristicPlay(m, p, legal, track) {
     if (cheap.length) return cheap[0];
   }
   const topTrump = c => isT(c) && (tv(c) > topUnseen || afterOutOfTrumps);
+  // protect the XXI: while the skíz is out, cash it whenever nobody after me can hold the skíz
+  if (!FLAGS.noCash21 && legal.includes('T21') && skizOut && beats('T21', cur.c, led)) {
+    const noSkizAfter = isLast || after.every(q => rel_(q) === 'ally' || (track && vd[q].T));
+    if (noSkizAfter && (nT <= 3 || pts >= 5)) return 'T21';
+  }
 
   if (rel === 'ally') {
     let safe = isLast || cur.c === 'T22' || topTrump(cur.c);
@@ -1621,6 +1660,11 @@ function proPlay(m, p, legal, budget) {
     used++;
   }
   if (!used) return heuristicPlay(m, p, legal, true);
+  // A partner (or I) declared 8 or 9 tarokks: leading tarokks is the textbook play. The sampled
+  // play-outs are too noisy to see it, so they get a nudge towards it (John McLeod, Dec 2026).
+  const h = m.hand;
+  if (!FLAGS.noLongLead && !h.play.trick.length && [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || relation(h, p, q) === 'ally')))
+    legal.forEach((c, k) => { if (isT(c) && c !== 'T1') total[k] += used * 3; });
   let best = 0;
   for (let k = 1; k < legal.length; k++) if (total[k] > total[best]) best = k;
   return legal[best];
@@ -1743,10 +1787,11 @@ const PREF_CHOICES = {
   art: ['ms', 'plain'],
   helper: ['off', 'ask', 'always'],
   coins: [50, 100, 200],
+  suits: ['two', 'four'],
 };
 const PREF_FLAGS = ['illustrated', 'review', 'xxiDouble', 'sound'];
 function defaultPrefs() {
-  return { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true,
+  return { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true, suits: 'two',
     levels: [null, 'intermediate', 'intermediate', 'intermediate'], names: [null, null, null, null] };
 }
 // Start from the defaults and take each saved setting only if it is one of the allowed values.
@@ -1943,6 +1988,9 @@ const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const MS_ART = window.MS_ART || {};
 // user-supplied TAROKK_ART wins; otherwise the Mitz & Simz drawings when that style is chosen
 const artFor = c => ART[c] || (ui.prefs.art === 'ms' ? MS_ART[c] : null);
+// The corner mark is what shows of a card in a fanned hand: big, plain numbers for tarokks
+// (the Roman numeral stays on the face), a big rank and suit for the rest.
+function cornerT(c) { return `<div class="ix tk">${c === 'T22' ? '★' : E.tv(c)}</div>`; }
 function cardHTML(c, cls, extra) {
   cls = cls || ''; extra = extra || '';
   if (!c) {
@@ -1952,26 +2000,26 @@ function cardHTML(c, cls, extra) {
   }
   if (artFor(c)) {
     let ix;
-    if (E.isT(c)) ix = `<div class="ix">${c === 'T22' ? '★' : E.roman(E.tv(c))}</div>`;
+    if (E.isT(c)) ix = cornerT(c);
     else {
       const red = c[0] === 'H' || c[0] === 'D';
-      ix = `<div class="ix ${red ? 'red' : 'blk'}">${c[1] === 'X' ? (red ? 'A' : '10') : c[1]}<i>${{ H: '♥', D: '♦', C: '♣', S: '♠' }[c[0]]}</i></div>`;
+      ix = `<div class="ix ${red ? 'red' : 'blk'} s${c[0]}">${c[1] === 'X' ? (red ? 'A' : '10') : c[1]}<i>${{ H: '♥', D: '♦', C: '♣', S: '♠' }[c[0]]}</i></div>`;
     }
     return `<div class="card img ${cls}" data-c="${c}" ${extra} aria-label="${esc(E.cardName(c))}"><img src="${esc(artFor(c))}" alt="">${ix}</div>`;
   }
   if (E.isT(c)) {
     const n = E.tv(c);
-    if (n === 22) return `<div class="card t hon skiz ${cls}" data-c="${c}" ${extra} aria-label="Skíz"><div class="in"></div><div class="ix">★</div><div class="bg"><b>★</b></div><div class="band">SKÍZ</div></div>`;
+    if (n === 22) return `<div class="card t hon skiz ${cls}" data-c="${c}" ${extra} aria-label="Skíz"><div class="in"></div>${cornerT(c)}<div class="bg"><b>★</b></div><div class="band">SKÍZ</div></div>`;
     const r = E.roman(n);
     const hon = n === 1 || n === 21;
-    return `<div class="card t ${hon ? 'hon' : ''} ${cls}" data-c="${c}" ${extra} aria-label="Tarokk ${r}"><div class="in"></div><div class="ix">${r}</div><div class="bg"><b>${r}</b></div>${n === 1 ? '<div class="band">PAGÁT</div>' : ''}</div>`;
+    return `<div class="card t ${hon ? 'hon' : ''} ${cls}" data-c="${c}" ${extra} aria-label="Tarokk ${r}"><div class="in"></div>${cornerT(c)}<div class="bg"><b>${r}</b></div>${n === 1 ? '<div class="band">PAGÁT</div>' : ''}</div>`;
   }
   const sym = { H: '♥', D: '♦', C: '♣', S: '♠' }[c[0]];
   const red = c[0] === 'H' || c[0] === 'D';
   const r = c[1] === 'X' ? (red ? 'A' : '10') : c[1];
   const word = { K: 'KING', Q: 'QUEEN', C: 'CAVALIER', J: 'JACK', X: red ? 'ACE' : 'TEN' }[c[1]];
   const court = 'KQCJ'.includes(c[1]);
-  return `<div class="card s ${red ? 'red' : 'blk'} ${court ? 'court' : ''} ${cls}" data-c="${c}" data-r="${r}" ${extra} aria-label="${E.cardName(c)}"><div class="in"></div><div class="ix">${r}<i>${sym}</i></div><div class="bg">${court ? '<strong>' + r + '</strong>' : ''}<span>${sym}</span><em>${word}</em></div></div>`;
+  return `<div class="card s ${red ? 'red' : 'blk'} s${c[0]} ${court ? 'court' : ''} ${cls}" data-c="${c}" data-r="${r}" ${extra} aria-label="${E.cardName(c)}"><div class="in"></div><div class="ix">${r}<i>${sym}</i></div><div class="bg">${court ? '<strong>' + r + '</strong>' : ''}<span>${sym}</span><em>${word}</em></div></div>`;
 }
 function tricksWon(h, p) {
   if (!h.play) return [];
@@ -2001,6 +2049,7 @@ function pileHTML(h, p) {
 
 // ---------- rendering ----------
 function render() {
+  document.body.classList.toggle('four', ui.prefs.suits === 'four');
   // remember where the talon is on screen, so it can fly out from exactly there after the bidding
   const tc = document.querySelectorAll('#talon .card');
   if (tc.length) ui.talonRects = [...tc].map(e => e.getBoundingClientRect());
@@ -2042,7 +2091,7 @@ function render() {
 // Card sizes follow the screen: the hand scales with width and height; the trick fills the felt.
 function sizeCards() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  const cw = Math.round(Math.max(60, Math.min(vw * 0.2, vh * 0.13, 150))); // the hand gets priority over the table
+  const cw = Math.round(Math.max(60, Math.min(vw * 0.24, vh * 0.14, 170))); // the hand gets priority over the table
   const root = document.documentElement.style;
   if (root.getPropertyValue('--cw') !== cw + 'px') { root.setProperty('--cw', cw + 'px'); root.setProperty('--ch', Math.round(cw * 1.545) + 'px'); }
 }
@@ -2385,6 +2434,7 @@ function settingsHTML() {
   <h3>Table</h3>
   <div class="set"><div>Illustrated bonuses<div class="hint">Adds centrum, the birds, the uhus and king ultimó. Applies from the next deal.</div></div><button class="chip" data-act="toggleill" aria-pressed="${p.illustrated}">${p.illustrated ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Caught XXI doubles the next four deals</div><button class="chip" data-act="togglexxi" aria-pressed="${p.xxiDouble}">${p.xxiDouble ? 'On' : 'Off'}</button></div>
+  <div class="set"><div>Suit colours</div><div class="row"><button class="chip" data-act="suits" data-v="two" aria-pressed="${p.suits !== 'four'}">Red &amp; black</button><button class="chip" data-act="suits" data-v="four" aria-pressed="${p.suits === 'four'}">Four colours</button></div></div>
   <div class="set"><div>Card art</div><div class="row"><button class="chip" data-act="art" data-v="ms" aria-pressed="${p.art === 'ms'}">Mitz &amp; Simz</button><button class="chip" data-act="art" data-v="plain" aria-pressed="${p.art !== 'ms'}">Plain</button></div></div>
   <div class="set"><div>Look back at my won tricks<div class="hint">Many tables only allow a look at the last trick.</div></div><button class="chip" data-act="togglereview" aria-pressed="${p.review}">${p.review ? 'On' : 'Off'}</button></div>
   <div class="set"><div>Sound effects</div><button class="chip" data-act="togglesound" aria-pressed="${p.sound}">${p.sound ? 'On' : 'Off'}</button></div>
@@ -2655,6 +2705,7 @@ document.addEventListener('click', ev => {
     case 'rulesref': ui.modal = 'rules'; render(); renderModal(); if (t.dataset.sec) { const e = document.getElementById('r-' + t.dataset.sec); if (e) e.scrollIntoView(); } return;
     case 'togglexxi': ui.prefs.xxiDouble = !ui.prefs.xxiDouble; M.xxiDouble = ui.prefs.xxiDouble; save(); renderModal(); return;
     case 'art': ui.prefs.art = t.dataset.v; save(); render(); renderModal(); return;
+    case 'suits': ui.prefs.suits = t.dataset.v === 'four' ? 'four' : 'two'; save(); render(); renderModal(); return;
     case 'coins': ui.prefs.coins = +t.dataset.v; save(); renderModal(); return;
     case 'lasttrick': case 'mytricks': ev.stopPropagation(); ui.modal = act; render(); return;
     case 'scores': case 'log': case 'rules': case 'settings':
@@ -3005,6 +3056,11 @@ function explainPlay(h, pd, card) {
   const keepPag = hand.includes('T1') && card !== 'T1' && hand.filter(E.isT).length > 1 ? ' Keep the Pagát back if you can: winning the last trick with it is a bonus, and losing it there costs 5.' : '';
   if (!tr.length) {
     if (E.isKing(card)) return `Lead the <b>${nm(card)}</b>. Kings are worth 5 and usually win early, before anyone has run out of the suit.` + keepPag;
+    const longAlly = [1, 2, 3].find(q => h.ann.declared[q] >= 8 && AI.relation(h, 0, q) === 'ally');
+    if (E.isT(card) && longAlly != null) return `Lead the <b>${nm(card)}</b>. ${esc(N(longAlly))} declared ${h.ann.declared[longAlly]} tarokks, so draw the other side’s tarokks for them: their long tarokks then win the rest.` + keepPag;
+    if (E.isT(card) && h.ann.declared[0] >= 8) return `Lead the <b>${nm(card)}</b>. With ${h.ann.declared[0]} tarokks, drawing everyone else’s tarokks first leaves yours in charge.` + keepPag;
+    if (E.isT(card) && hand.includes('T22') && card !== 'T22' && !h.play.tricks.some(t => t.cards.some(x => x.c === 'T21')) && !hand.includes('T21'))
+      return `Lead the <b>${nm(card)}</b>. You hold the Skíz: every round of tarokks leaves the XXI’s owner with fewer ways to keep it back, until it has to come out and you can catch it.` + keepPag;
     if (E.isT(card) && h.side[0] === 'D') return `Lead the <b>${nm(card)}</b>. Leading tarokks pulls the defenders’ tarokks out, so your kings and high cards are safer later.` + keepPag;
     if (E.isT(card)) return `Lead the <b>${nm(card)}</b>, a modest tarokk that won’t give much away.` + keepPag;
     return `Lead the <b>${nm(card)}</b>. ` + (E.points(card) <= 2 ? 'It’s cheap, and it makes the others spend cards.' : 'Playing the hand out many ways, this lead came out best: it draws the suit out while your tarokks stay in reserve.') + keepPag;
@@ -3014,6 +3070,8 @@ function explainPlay(h, pd, card) {
   const xxi = tr.find(x => x.c === 'T21');
   if (card === 'T22' && xxi) return cons + `Play the <b>Skíz</b> to catch ${esc(N(xxi.p))}’s XXI. Catching it is worth 21 to your side!`;
   const led = E.suitOf(tr[0].c);
+  if (card === 'T21' && !hand.includes('T22') && !h.play.tricks.some(t => t.cards.some(x => x.c === 'T22')))
+    return cons + `Play the <b>XXI</b> now, while it’s safe: ${tr.length === 3 ? 'you’re last, so' : 'nobody still to play can hold it, so'} the Skíz can’t catch it this time. Kept for later, it could be forced out into the Skíz.`;
   if (E.beats(card, cur.c, led)) {
     if (tr.length === 3) return cons + `Win the trick with the <b>${nm(card)}</b>${pts >= 3 ? ` and its ${pts} points` : ''}. You’re last to play, so nobody can beat it.` + keepPag;
     const low = E.isT(card) && E.tv(card) <= 12;
@@ -3050,7 +3108,7 @@ function explain(pd) {
       if (rec.declare) parts.push(`<b>Declare your ${rec.declare} tarokks</b>: everyone pays you ${rec.declare === 9 ? 2 : 1}. (Undeclared, you could only claim from your partner.)`);
       for (const k of rec.bonuses || []) {
         const t = k.split(':')[1];
-        parts.push(t === 'trull' ? '<b>Announce trull</b>: you hold all three honours.' : t === 'ultimo' ? '<b>Announce pagát ultimó</b>: you have enough tarokks to keep the Pagát until the last trick.' : `<b>Announce ${E.BONUS[t].name.toLowerCase()}</b>.`);
+        parts.push(t === 'trull' ? '<b>Announce trull</b>: you hold all three honours, with enough tarokks to keep the Pagát safe.' : t === 'ultimo' ? '<b>Announce pagát ultimó</b>: your long tarokks and top honours can draw everyone else’s, so the Pagát should survive to the last trick.' : `<b>Announce ${E.BONUS[t].name.toLowerCase()}</b>.`);
       }
       for (const k of rec.kontras || []) parts.push(k === 'game' ? '<b>Kontra the game</b>: your hand is strong enough to expect the declarer to lose. It doubles the stakes.' : `<b>Kontra</b> their ${E.itemLabel(h.items[k]).toLowerCase()}: your cards make it unlikely to succeed.`);
       if (!parts.length) parts.push('Nothing here is worth the risk, so <b>pass</b>.');
