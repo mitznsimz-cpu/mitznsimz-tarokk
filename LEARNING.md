@@ -70,6 +70,11 @@ to call (−0.23 and +0.49 gold per hand on two halves), so `bigcompare.sh` exis
 **+0.36 gold per player per hand over 2,990 hands (give or take 0.29)**, ahead in 7 of 8 runs. The model is
 now in the game (`learn/weights.json`), as a second opinion on each of Pro's card decisions.
 
+**Round 2 (16 Dec 2026):** a model trained on games played by the model alone (`--policy model`) came out
+weaker: 72.8% best cards against 75.1% for the published model (rules 71.3%), on the same 3,000 test moments.
+`--policy model` now means the rules corrected by the model instead. The more promising next round is simply
+more practice games played by the rules, with a bigger model (`--hidden 192,96`).
+
 ## Going further: rounds of self-improvement
 
 Once a model exists, the practice games can be played by the model itself (with some random tries), and a
