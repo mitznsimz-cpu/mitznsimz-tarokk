@@ -184,6 +184,8 @@ const REPORTS = [
     pos: () => reportPosition('john-2.txt', 15), seat: 2, ok: a => !(a.kontras || []).includes('game') },
   { name: 'John 3: yielded game, declarer with XXI, pagát and 5 tarokks announces trull', levels: ['intermediate', 'seasoned', 'pro'],
     pos: () => reportPosition('john-3.txt', 10), seat: 2, ok: a => (a.bonuses || []).includes('D:trull') },
+  { name: 'John 5: against 8 declared tarokks, a defender does not lead a tarokk', levels: ['seasoned', 'pro'],
+    pos: () => reportPosition('john-5.txt', 16), seat: 1, ok: c => !E.isT(c) },
 ];
 for (const r of REPORTS) r.search = true;
 

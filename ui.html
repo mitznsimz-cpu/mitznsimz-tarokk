@@ -709,6 +709,7 @@ function renderModal() {
   else if (m === 'stats') body = statsHTML();
   else if (m === 'scores') body = scoresHTML();
   else if (m === 'log') body = `<h2>Hand log</h2>` + h.log.map(l => `<div class="logl ${l.kind}">${esc(l.text)}</div>`).join('') +
+    (h.result && h.result.kind === 'played' ? handsHTML(h) : '') +
     (!ui.tut && ui.rec ? `<div class="report"><p class="hint">Did Mitz or Simz, or one of the players, do something strange this hand? Copy a report code and email it to <b>mitznsimz@gmail.com</b> with a line about what looked wrong. The code holds this hand's cards and moves, nothing else.</p>
     <button class="btn" data-act="report">Copy a report code for this hand</button><div id="reportout"></div></div>` : '');
   else if (m === 'rules') body = rulesHTML();
@@ -755,7 +756,8 @@ function resultHTML() {
       <tr><td>Discards <span class="hint">(declarer’s count for declarers)</span></td><td>${P.D.skartPts}</td><td>${P.O.skartPts}</td></tr>
       <tr><td><b>Total</b></td><td><b>${r.ptsD}</b>${dw ? ' ✓' : ''}</td><td><b>${r.ptsO}</b>${dw ? '' : ' ✓'}</td></tr></table>`;
     s += talonHTML(h);
-    s += `<div class="row" style="margin:6px 0"><button class="btn" data-act="toggletricks">${ui.showAllTricks ? 'Hide' : 'Show'} every trick</button><button class="btn" data-act="replaythis">Replay this hand</button></div>`;
+    s += `<div class="row" style="margin:6px 0"><button class="btn" data-act="togglehands">${ui.showHands ? 'Hide' : 'Show'} everyone’s hands</button><button class="btn" data-act="toggletricks">${ui.showAllTricks ? 'Hide' : 'Show'} every trick</button><button class="btn" data-act="replaythis">Replay this hand</button></div>`;
+    if (ui.showHands) s += handsHTML(h);
     if (ui.showAllTricks) s += allTricksHTML(h);
     // 2. how the points were earned
     s += `<h3>How the score was earned</h3><p class="hint">Plus counts for the declarers, minus for the defenders.</p><table class="lines">` +
@@ -1151,6 +1153,7 @@ document.addEventListener('click', ev => {
     case 'next': ui.modal = null; renderModal(); human({ type: 'next' }); return;
     case 'showresult': ui.modal = 'result'; render(); return;
     case 'toggletricks': ui.showAllTricks = !ui.showAllTricks; renderModal(); return;
+    case 'togglehands': ui.showHands = !ui.showHands; renderModal(); return;
     case 'replaythis': ui.replay = { hand: JSON.parse(JSON.stringify(V.hand)), step: 0, back: 'result' }; ui.modal = 'replay'; renderModal(); return;
     case 'replaylast': ui.replay = { hand: M.lastHand, step: 0, back: 'scores' }; ui.modal = 'replay'; renderModal(); return;
     case 'rp': ui.replay.step = Math.max(0, Math.min(replaySteps(ui.replay.hand) - 1, ui.replay.step + +t.dataset.d)); renderModal(); $('.sheet').scrollTop = 0; return;
@@ -1313,6 +1316,19 @@ function sfx(name) {
 }
 
 // ---------- the talon on the summary ----------
+// Everyone's hands once the hand is over (the view only has them then): what each player picked up and
+// discarded, and the nine cards they held going into the play (asked for by John McLeod, Dec 2026).
+function handsHTML(h) {
+  if (!h.dealt || !h.dealt.length || h.dealt[0].some(c => c == null)) return '';
+  const got = q => (h.talonGot && h.talonGot[q]) || [], skart = q => h.skartBy[q] || [];
+  const role = q => q === h.declarer ? 'declarer' : h.side && h.side[q] === 'D' ? 'partner' : 'defender';
+  const rows = [0, 1, 2, 3].map(q => {
+    const hand = E.sortHand(h.dealt[q].concat(got(q)).filter(c => !skart(q).includes(c)));
+    const ex = got(q).length || skart(q).length ? `<div class="hint" style="font-size:11px">took ${got(q).map(c => esc(E.cardName(c))).join(', ') || 'nothing'} · discarded ${skart(q).map(c => esc(E.cardName(c))).join(', ') || 'nothing'}</div>` : '';
+    return `<div class="trk"><div class="no"><b style="color:var(--cream)">${shortN(q)}</b><br><span class="hint">${h.side ? role(q) : ''}</span></div><div><div class="cardrow" style="margin:0">${hand.map(c => cardHTML(c)).join('')}</div>${ex}</div></div>`;
+  }).join('');
+  return `<h3>Everyone’s hands</h3><p class="hint">The nine cards each player held going into the play, after the talon and discards.</p>${rows}`;
+}
 function talonHTML(h) {
   if (!h.talon || !h.talon.length || h.talon[0] == null) return '';
   const who = {};
