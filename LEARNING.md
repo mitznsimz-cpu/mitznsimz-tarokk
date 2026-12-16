@@ -101,3 +101,10 @@ is clearly stronger.
 - The model is told the cards in all four hands, the cards played, the trick so far, which side each
   player is on, what was bid (three, two, one or solo), who declared, what each side announced, and the
   card points taken so far.
+
+### Round 3 (December 2026): bigger isn't better
+2,000,000 hands, comparison mode, `--hidden 192,96`. Best-card check: rules 71.3%, published model 75.1%, round 3 76.1%.
+Head to head with `learn/bigcompare2.sh` (Pro, card play only, 100 ms a card), two batches of fresh deals:
+new minus old = +0.048 gold per player per hand over 8,990 hands (give or take 0.169). No measurable gain, so the
+published round-1 model stays. More self-play of the same kind has reached its limit; the next gains should come
+from real positions where good players see the AI go wrong (report codes → test hands in puzzles.js).
