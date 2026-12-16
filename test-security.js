@@ -46,10 +46,13 @@ const fx = JSON.parse(fs.readFileSync(__dirname + '/fixtures/live-2a83ecf.json',
   const back = S.rebuildSave(S.parse(fx.state), E, LESSONS);
   ok(back.m !== null, 'live fixture: game in progress loads');
   ok(same(back.m, raw.m), 'live fixture: game unchanged');
-  ok(same(back.prefs, raw.prefs), 'live fixture: settings unchanged');
+  // settings added since the fixture was saved come back with their defaults; everything saved is unchanged
+  const added = Object.keys(back.prefs).filter(k => !(k in raw.prefs));
+  ok(same(Object.fromEntries(Object.entries(back.prefs).filter(([k]) => !added.includes(k))), raw.prefs), 'live fixture: settings unchanged');
   ok(same(back.learned, raw.learned), 'live fixture: tutorial progress unchanged');
   ok(same(S.rebuildStats(S.parse(fx.stats)), JSON.parse(fx.stats)), 'live fixture: stats unchanged');
   // saved back exactly as the game writes it (save() stores { m, prefs, learned })
+  added.forEach(k => delete back.prefs[k]);
   ok(JSON.stringify(back) === fx.state, 'live fixture: saved back byte for byte');
   ok(JSON.stringify(S.rebuildStats(S.parse(fx.stats))) === fx.stats, 'live fixture: stats saved back byte for byte');
 }
@@ -199,7 +202,9 @@ const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
     ok(await pg.evaluate(() => localStorage.getItem('tarokk_state')) === fx.state, 'live save untouched by loading');
     // writing it back (as every move does) gives the same text
     const resaved = await pg.evaluate(() => { __tarokk.save(); return localStorage.getItem('tarokk_state'); });
-    ok(resaved === fx.state, 'live save written back unchanged');
+    const rs = JSON.parse(resaved), fs0 = JSON.parse(fx.state);
+    for (const k of Object.keys(rs.prefs)) if (!(k in fs0.prefs)) delete rs.prefs[k]; // new settings, at their defaults
+    ok(JSON.stringify(rs) === fx.state, 'live save written back unchanged');
     ok(log.errors.length === 0, 'live fixture: page errors ' + log.errors.slice(0, 3));
     await ctx.close();
   }

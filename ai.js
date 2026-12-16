@@ -101,6 +101,21 @@ function call(m, p) {
 }
 
 // ---------- Announcements ----------
+// Trull with all three honours in hand: the only risk is the pagát being caught, and with a few
+// tarokks to spare it can be kept back (it was announced too rarely before, Dec 2026).
+function trullSafe(hand) {
+  if (FLAGS.oldTrull) return ['T1', 'T21', 'T22'].every(c => hand.includes(c)) && hand.filter(isT).length >= 6;
+  return ['T1', 'T21', 'T22'].every(c => hand.includes(c)) && hand.filter(isT).length >= 4;
+}
+// Pagát ultimó needs the last trump standing: long tarokks and the top honours to draw the others'.
+// The old rule (9 tarokks, or 8 with one honour) lost too often.
+function ultimoSafe(h, p) {
+  const hand = h.hands[p], nT = hand.filter(isT).length;
+  if (!hand.includes('T1')) return false;
+  if (FLAGS.oldUlt) return h.side[p] === 'D' ? (nT >= 9 || (nT >= 8 && (hand.includes('T21') || hand.includes('T22')))) : nT >= 9;
+  const tops = ['T22', 'T21', 'T20', 'T19'].filter(c => hand.includes(c)).length;
+  return (nT >= 9 && tops >= 1) || (nT >= 8 && hand.includes('T22') && hand.includes('T21'));
+}
 function announce(m, p, level) {
   const h = m.hand, hand = h.hands[p];
   const o = E.announceOptions(h, p);
@@ -119,13 +134,19 @@ function announce(m, p, level) {
   if (!novice && h.ann.turns[p] === 0) {
     const kontraAt = level === 'intermediate' ? 12 : 11.2;
     if (S === 'D') {
-      if (has('T1') && has('T21') && has('T22') && nT >= 6) want('D:trull');
+      if (trullSafe(hand)) want('D:trull');
+      // The declarer's partner with two honours: the declarer bid, so holds an honour, which must be
+      // the third. Trull is all but certain, worth showing the partnership for.
+      const sure = !FLAGS.noSureTrull && p !== h.declarer && h.called && has(h.called) && !h.bid.proba &&
+        ['T1', 'T21', 'T22'].filter(has).length === 2 && nT >= 4;
+      if (sure) { want('D:trull'); a.sure = true; }
       if (hand.filter(isKing).length === 4 && nT >= 6 && has('T22')) want('D:kings4');
-      if (has('T1') && (nT >= 9 || (nT >= 8 && (has('T21') || has('T22'))))) want('D:ultimo');
+      if (ultimoSafe(h, p)) want('D:ultimo');
       if (s >= 18.5) want('D:double');
     } else {
       if (s >= kontraAt && h.items.game.kontra === 0) kon('game');
-      if (has('T1') && nT >= 9) want('O:ultimo');
+      if (trullSafe(hand)) want('O:trull');
+      if (ultimoSafe(h, p)) want('O:ultimo');
     }
   }
   if (!novice) for (const k of o.kontras) {
@@ -144,7 +165,8 @@ function announce(m, p, level) {
       default: if (E.BONUS[it.type].ill && nT >= 6 && (has('T22') || has('T21'))) kon(k.key);
     }
   }
-  if (a.bonuses.length && !a.kontras.length && h.ann.pub[p] == null && h.ann.ref !== S) {
+  const sure = a.sure; delete a.sure;
+  if (a.bonuses.length && !a.kontras.length && h.ann.pub[p] == null && h.ann.ref !== S && !sure) {
     if (S === 'O' && o.kontras.some(k => k.key === 'game') && s >= 9) a.kontras.push('game');
     else a.bonuses = [];
   }
@@ -297,6 +319,17 @@ function heuristicPlay(m, p, legal, track) {
       if (top.length) return top.sort((a, b) => tv(a) - tv(b))[0];
       return lowest(ts, ['T1', 'T22', 'T21']);
     }
+    // a partner (or I) declared 8 or 9 tarokks: draw the others' tarokks for them
+    const longAlly = [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || rel_(q) === 'ally'));
+    if (!FLAGS.noLongLead && longAlly && ts.length && unseen.some(v => v !== 1)) {
+      const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
+      return top.length ? top.sort((a, b) => tv(a) - tv(b))[0] : lowest(ts, keep.concat(['T22']));
+    }
+    // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
+    if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= 3) {
+      const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
+      if (low.length) return lowest(low, []);
+    }
     let kings = legal.filter(isKing);
     if (track) kings = kings.filter(c => others.every(q => rel_(q) === 'ally' || !vd[q][c[0]] || vd[q].T));
     else kings = kings.filter(c => suitPlayed(h, c[0]) === 0);
@@ -331,6 +364,11 @@ function heuristicPlay(m, p, legal, track) {
     if (cheap.length) return cheap[0];
   }
   const topTrump = c => isT(c) && (tv(c) > topUnseen || afterOutOfTrumps);
+  // protect the XXI: while the skíz is out, cash it whenever nobody after me can hold the skíz
+  if (!FLAGS.noCash21 && legal.includes('T21') && skizOut && beats('T21', cur.c, led)) {
+    const noSkizAfter = isLast || after.every(q => rel_(q) === 'ally' || (track && vd[q].T));
+    if (noSkizAfter && (nT <= 3 || pts >= 5)) return 'T21';
+  }
 
   if (rel === 'ally') {
     let safe = isLast || cur.c === 'T22' || topTrump(cur.c);
@@ -502,6 +540,11 @@ function proPlay(m, p, legal, budget) {
     used++;
   }
   if (!used) return heuristicPlay(m, p, legal, true);
+  // A partner (or I) declared 8 or 9 tarokks: leading tarokks is the textbook play. The sampled
+  // play-outs are too noisy to see it, so they get a nudge towards it (John McLeod, Dec 2026).
+  const h = m.hand;
+  if (!FLAGS.noLongLead && !h.play.trick.length && [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || relation(h, p, q) === 'ally')))
+    legal.forEach((c, k) => { if (isT(c) && c !== 'T1') total[k] += used * 3; });
   let best = 0;
   for (let k = 1; k < legal.length; k++) if (total[k] > total[best]) best = k;
   return legal[best];

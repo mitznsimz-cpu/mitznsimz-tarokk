@@ -30,6 +30,11 @@ Run `node test.js && node build.js && node test-security.js` after any change.
 - The summary shows the talon and who took each card. "Replay this hand" (and "Replay last hand" on the score sheet) steps through the deal, bidding and discards, announcements and each trick, with all hands shown.
 - Sound effects are generated in the browser (Settings → Sound). Lifetime stats (Scores → Your stats) are kept in localStorage under `tarokk_stats`.
 
+## v4 (December 2026, from John McLeod's notes)
+- Readable cards: the corner marks are bigger, with plain numbers on the tarokks (the Roman numeral stays on the face) and a large rank and suit on the others. Cards are bigger too, and the marks stop growing past a set size so they cover less of the art. Settings → Suit colours adds a four-colour option (diamonds blue, clubs green).
+- Rules: invitation jumps count from the hold. After A:three, B:two and two passes, A bidding one is an invitation (needs the XIX; solo needs the XVIII); without them A must hold.
+- AI: trull is announced with all three honours and 4+ tarokks, and by the declarer's partner holding two honours (the declarer's bid shows the third). Pagát ultimó needs 9 tarokks with a top honour, or 8 with the XXI and skíz. A partner of a player who declared 8 or 9 tarokks (or that player) leads tarokks. The skíz holder leads low tarokks to force out the XXI, and the XXI holder cashes it when nobody after can hold the skíz. Hints explain these plays. `aistats.js` measures these behaviours; `vs.js` plays one version of `ai.js` against another. Against the old AI the changes measure as even (within ±0.04 gold per hand); they target play against people, who hunt the pagát harder than the AI does.
+
 ## Security (December 2026)
 All the Mitz & Simz apps share one address (`mitznsimz-cpu.github.io`), so they share browser storage, and a fault in one could reach the others.
 - **Own storage keys:** Tarokk uses only `tarokk_state` and `tarokk_stats`. On first run it moves its old `msTarokk.v1` / `msTarokk.stats` data across, then deletes only those two keys. It never touches any other key, least of all the Encounter Tracker's.
