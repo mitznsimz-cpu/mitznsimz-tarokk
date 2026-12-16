@@ -1,7 +1,7 @@
 // Old AI against new AI at the same level: seats alternate old,new,old,new and swap every match.
 //   node vs.js <oldModule> <level> [matches] [hands per match]
 const E = require('./engine.js');
-const OLD = require(process.argv[2]), NEW = require('./ai.js');
+const OLD = require(process.argv[2]), NEW = require(process.env.NEW_AI || './ai.js'); // NEW_AI: test another copy
 const lvl = process.argv[3] || 'seasoned', matches = +process.argv[4] || 100, per = +process.argv[5] || 10, seed0 = +process.argv[6] || 4242;
 const SEARCH = +process.env.SEARCH_SAMPLES || 0; // let the new AI search its bids and announcements
 const BOTH = !!process.env.SEARCH_BOTH; // ...and the old one too, to compare two searching versions

@@ -8,6 +8,7 @@ N=$(( (N + 1) / 2 * 2 ))   # an even number: every deal is played twice, with th
 cd "$(dirname "$0")/.."
 OFF="noSearchBids: true, noSearchAnn: true, noSearchDiscard: true, noSearchCall: true"
 sed "s#require('./engine.js')#require('$(pwd)/engine.js')#; s#require('./model.js')#require('$(pwd)/model.js')#; s#^const FLAGS = .*#const FLAGS = { noModel: true, $OFF };#" ai.js > /tmp/tarokk-ai-nomodel-play.js
+rm -f /tmp/tarokk-cmp-*.txt
 echo "running $P comparisons of $N matches (10 hands each) side by side..."
 i=1
 while [ $i -le $P ]; do
