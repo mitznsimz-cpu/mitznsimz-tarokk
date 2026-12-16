@@ -3,6 +3,7 @@
 const E = require('./engine.js');
 const OLD = require(process.argv[2]), NEW = require('./ai.js');
 const lvl = process.argv[3] || 'seasoned', matches = +process.argv[4] || 100, per = +process.argv[5] || 10, seed0 = +process.argv[6] || 4242;
+const SEARCH = +process.env.SEARCH_SAMPLES || 0; // let the new AI search its bids and announcements
 const tot = { old: 0, new: 0 }; let hands = 0;
 const sq = { old: 0, new: 0 };
 for (let s = 0; s < matches; s++) {
@@ -12,7 +13,7 @@ for (let s = 0; s < matches; s++) {
     const pd = E.pending(m);
     if (pd.type === 'end') { if (m.hand.result.kind === 'played') hands++; if (m.handNo === per) break; E.act(m, -1, { type: 'next' }); continue; }
     const ai = who[pd.player] === 'old' ? OLD : NEW;
-    E.act(m, pd.player, ai.choose(m, lvl));
+    E.act(m, pd.player, ai === NEW && SEARCH ? ai.choose(m, lvl, { samples: SEARCH }) : ai.choose(m, lvl));
   }
   m.scores.forEach((v, i) => { tot[who[i]] += v - 1e6; });
 }

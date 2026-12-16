@@ -77,9 +77,9 @@ const PREF_CHOICES = {
   coins: [50, 100, 200],
   suits: ['two', 'four'],
 };
-const PREF_FLAGS = ['illustrated', 'review', 'xxiDouble', 'sound'];
+const PREF_FLAGS = ['illustrated', 'review', 'xxiDouble', 'sound', 'counter', 'confirm'];
 function defaultPrefs() {
-  return { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true, suits: 'two',
+  return { speed: 'normal', illustrated: false, review: true, xxiDouble: true, coins: 100, art: 'ms', helper: 'ask', sound: true, suits: 'two', counter: true, confirm: false,
     levels: [null, 'intermediate', 'intermediate', 'intermediate'], names: [null, null, null, null] };
 }
 // Start from the defaults and take each saved setting only if it is one of the allowed values.

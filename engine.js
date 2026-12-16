@@ -500,7 +500,9 @@ function validateAnnounce(h, p, a) {
   const ultiInvolved = bonuses.some(k => k.endsWith(':ultimo')) || kontras.some(k => /:ultimo$/.test(k));
   if (ultiInvolved && o.declare && !h.ann.declared[p] && !a.declare) return `Announcing or kontra-ing pagát ultimó: you must also declare your ${o.declare} tarokks.`;
   // side identification
-  if (bonuses.length && !kontras.length && h.ann.pub[p] == null && h.ann.ref !== h.side[p])
+  // (an obligation always goes through: the obliged player announces it whatever has been said before)
+  const obligedOnly = h.ann.mandatory[p].some(md => md.kind === 'ultimo') && bonuses.every(k => k.endsWith(':ultimo'));
+  if (bonuses.length && !kontras.length && h.ann.pub[p] == null && h.ann.ref !== h.side[p] && !obligedOnly)
     return 'Your side is not yet known: announcing now would put you on the side of the last announcer. Kontra something first to show your side.';
   return null;
 }

@@ -110,6 +110,25 @@ const PUZZLES = [
       plays: ['HK', 'HQ', 'T22'] }), // seat 1 is the declarer; seat 2 holds the called XX, so knows it
     seat: 2, ok: c => c === 'HC',
   },
+  {
+    name: 'the declarer leads the pagát: catch it cheaply',
+    why: 'Any tarokk beats it; keep the XXI for later.',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 2, declarer: 3, called: 'T20', hands: [
+      hand('T21 T6 T4 HK HQ HC DK DQ CK'), hand('T20 T19 T18 T17 T16 T9 T3 DC DJ'),
+      hand('T22 T15 T14 T13 T12 T11 T10 CQ CC'), hand('T8 T7 T5 T2 T1 SK SQ SC SJ')],
+      plays: ['T1'] }),
+    seat: 0, ok: c => c === 'T4' || c === 'T6',
+  },
+  {
+    name: 'four kings announced: cash a king',
+    why: 'Kings win early, before anyone has run out of the suit.',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 0, declarer: 1, called: 'T20', items: [{ key: 'D:kings4', by: 1 }], hands: [
+      hand('T22 T11 T10 T3 DQ DC CQ CC SQ'), hand('HK DK CK SK T21 T19 T18 T17 T16'),
+      hand('T1 T9 T8 T7 T6 T2 SC SJ HC'), hand('T20 T15 T14 T13 T12 T5 T4 HQ DJ')] }),
+    seat: 1, ok: c => E.isKing(c),
+  },
 ];
 const ANNOUNCE = [
   {
@@ -127,6 +146,14 @@ const ANNOUNCE = [
       hand('T22 T21 T19 T18 DK DC CK CC SQ'), hand('T1 T2 T3 T4 T5 T6 T7 T8 HX'),
       hand('T16 T15 T14 T13 T12 T9 SK SC HC'), hand('T20 T17 T11 T10 HK HQ DQ DJ CQ')] }),
     seat: 1, ok: a => !(a.bonuses || []).includes('D:ultimo'),
+  },
+  {
+    name: 'the declarer\'s partner with two honours: announce trull',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => announcePosition({ dealer: 0, declarer: 1, called: 'T20', turn: 3, hands: [
+      hand('T19 T11 T10 T3 DK DC CK CC SQ'), hand('T1 T18 T17 T16 T15 HX DX CX SX'),
+      hand('T14 T9 T8 T7 T6 T2 SK SC HC'), hand('T22 T21 T20 T13 T12 T5 T4 HK HQ')] }),
+    seat: 3, ok: a => (a.bonuses || []).includes('D:trull'),
   },
 ];
 

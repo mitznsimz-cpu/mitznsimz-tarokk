@@ -4,7 +4,7 @@
 // The tested AI sits in two seats, the benchmark in the other two, swapping every match on the same deals.
 const E = require('./engine.js');
 const T = require(require('path').resolve(process.argv[2] || './ai.js'));
-const hands = +process.argv[3] || 400, lvl = process.argv[4] || 'pro';
+const hands = +process.argv[3] || 400, lvl = process.argv[4] || 'pro', SEARCH = +process.env.SEARCH_SAMPLES || 0;
 const path = require('path'), fs = require('fs'), os = require('os');
 // the benchmark: this repo's ai.js with its strongest settings switched on
 const src = fs.readFileSync(path.join(__dirname, 'ai.js'), 'utf8')
@@ -19,7 +19,7 @@ for (let s = 0; n < hands; s++) {
   while (m.handNo <= 5) {
     const pd = E.pending(m);
     if (pd.type === 'end') { if (m.hand.result.kind === 'played') n++; if (m.handNo === 5) break; E.act(m, -1, { type: 'next' }); continue; }
-    E.act(m, pd.player, (mine[pd.player] ? T : B).choose(m, mine[pd.player] ? lvl : 'pro'));
+    E.act(m, pd.player, mine[pd.player] ? T.choose(m, lvl, SEARCH ? { samples: SEARCH } : undefined) : B.choose(m, 'pro'));
   }
   m.scores.forEach((v, i) => { if (mine[i]) tot += v - 1e6; });
 }
