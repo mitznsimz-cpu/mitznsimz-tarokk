@@ -41,6 +41,10 @@ Run `node test.js && node build.js && node test-security.js` after any change.
 - `vs.js`: one version of `ai.js` against another on the same deals.
 - Play-outs in the Pro search now see the sampled deal fully (real voids, partnerships and honours). Seasoned, whose defenders use a short search, gained 0.24 gold per player per hand against the previous version over 3,750 hands; Pro, with its longer search, measured even. Pro searching three times as long beat normal Pro by about 0.19 gold per player per hand over 1,500 hands, so more thinking time (a background worker) is the next real gain.
 
+## Announced goals and thinking time (December 2026)
+- Card play follows what each side announced. For: pagát ultimó (draw tarokks with the top ones), trull (keep the pagát and XXI safe, cash the XXI when no skíz can follow), four kings (cash kings), double game or volát (draw tarokks, then cash), XXI catch (the skíz's partner leads tarokks to force the XXI out). Against: ultimó (keep tarokks back and lead suits), trull (lead high tarokks so the pagát and XXI must come out), double or volát (take every trick that can be taken), XXI catch (cash the XXI when safe). Announced trull is now made 84% of the time (was 79%); against the previous version: Intermediate +0.07, Seasoned −0.05 gold per player per hand, both within noise. `FLAGS.noGoals` switches it off.
+- Pro thinks in a background worker built from the page's own scripts (`worker-src blob:` in the policy): about a second per card (less at Fast speed), up to 400 sampled deals instead of 36, without freezing the screen. Its random stream comes back with the answer, so games play out as they would on the page. Without workers it thinks on the page as before.
+
 ## Security (December 2026)
 All the Mitz & Simz apps share one address (`mitznsimz-cpu.github.io`), so they share browser storage, and a fault in one could reach the others.
 - **Own storage keys:** Tarokk uses only `tarokk_state` and `tarokk_stats`. On first run it moves its old `msTarokk.v1` / `msTarokk.stats` data across, then deletes only those two keys. It never touches any other key, least of all the Encounter Tracker's.
