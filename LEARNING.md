@@ -6,6 +6,11 @@ cards in which positions lead to winning, for the declarer's side and for the de
 
 Everything here runs on your own computer. Nothing is sent anywhere.
 
+**How it learns:** in comparison mode the model sees the same moment of the same deal played out once for each
+card, so the luck of the deal cancels out and it learns which card did better than the others. In the game it
+only overrules Pro's rules of thumb when it is clearly surer than they are, so it corrects them rather than
+replacing them.
+
 ## What you need (once)
 
 On a Mac, in Terminal:
@@ -24,8 +29,9 @@ From the Tarokk folder (your clone of `mitznsimz-tarokk`):
 ```sh
 git pull
 
-# 1. practice games: uses every processor core; 500,000 hands takes roughly 5-15 minutes on a recent Mac
-node learn/gen.js --hands 500000 --out learn/data
+# 1. practice games, in comparison mode: at 3 moments in every hand, the rest of the hand is played out
+#    once for every card that could be played there. Uses every processor core (a few minutes).
+node learn/gen.js --hands 1000000 --compare 3 --out learn/data
 
 # 2. train the model on them (a few minutes per pass over the data)
 python3 learn/train.py --data learn/data --out learn/weights.json --epochs 6
@@ -46,7 +52,9 @@ it whenever you like.
 
 ## Where it stands (December 2026)
 
-A first model trained here on 60,000 practice hands (1.6 million positions) did **not** make Pro stronger:
+A first model trained on plain outcomes (who won, from each position) did **not** make Pro stronger, even at
+13 million positions from 500,000 hands: it failed 3 test hands, because the luck of the deal drowns out the
+difference between one card and another. Comparison mode fixes that. Earlier, at a small scale here:
 about −0.24 gold per player per hand over 930 hands, within chance but not a gain, and it made Pro's
 thinking about five times slower. So the game ships without a model for now, and Pro plays exactly as
 before. The scale is the main thing to try next: ten times more practice hands, then rounds of

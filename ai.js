@@ -592,7 +592,8 @@ function rollout(sim) {
   while (sim.hand.phase === 'play' && guard++ < 60) {
     const q = sim.hand.play.turn;
     const legal = E.legalPlays(sim.hand, q);
-    E.act(sim, q, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, q, legal) : heuristicPlay(sim, q, legal, false) });
+    const rule = heuristicPlay(sim, q, legal, false);
+    E.act(sim, q, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, q, legal, rule) : rule });
   }
 }
 function evalFor(sim, p) {
@@ -711,7 +712,11 @@ function finishHand(sim) {
     for (let guard = 0; guard < 300; guard++) {
       const pd = E.pending(sim);
       if (pd.type === 'end' || pd.type === 'over') break;
-      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, pd.player, pd.legal) : heuristicPlay(sim, pd.player, pd.legal, true) }); }
+      if (pd.type === 'play') {
+        sim.hand.omni = true;
+        const rule = heuristicPlay(sim, pd.player, pd.legal, true);
+        E.act(sim, pd.player, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, pd.player, pd.legal, rule) : rule });
+      }
       else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
   } catch (e) { return null; }
