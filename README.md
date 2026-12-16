@@ -35,6 +35,12 @@ Run `node test.js && node build.js && node test-security.js` after any change.
 - Rules: invitation jumps count from the hold. After A:three, B:two and two passes, A bidding one is an invitation (needs the XIX; solo needs the XVIII); without them A must hold.
 - AI: trull is announced with all three honours and 4+ tarokks, and by the declarer's partner holding two honours (the declarer's bid shows the third). Pagát ultimó needs 9 tarokks with a top honour, or 8 with the XXI and skíz. A partner of a player who declared 8 or 9 tarokks (or that player) leads tarokks. The skíz holder leads low tarokks to force out the XXI, and the XXI holder cashes it when nobody after can hold the skíz. Hints explain these plays. `aistats.js` measures these behaviours; `vs.js` plays one version of `ai.js` against another. Against the old AI the changes measure as even (within ±0.04 gold per hand); they target play against people, who hunt the pagát harder than the AI does.
 
+## AI strength tools (December 2026)
+- `puzzles.js`: test hands with a known right answer (from John McLeod's notes and standard technique), built by `playPosition()` / `announcePosition()`. Add a hand whenever a player makes a silly play. `node puzzles.js seasoned,pro`.
+- `bench.js`: plays a version of `ai.js` against a tougher fixed opponent (Pro searching three times as deep and hunting the pagát).
+- `vs.js`: one version of `ai.js` against another on the same deals.
+- Play-outs in the Pro search now see the sampled deal fully (real voids, partnerships and honours). Seasoned, whose defenders use a short search, gained 0.24 gold per player per hand against the previous version over 3,750 hands; Pro, with its longer search, measured even. Pro searching three times as long beat normal Pro by about 0.19 gold per player per hand over 1,500 hands, so more thinking time (a background worker) is the next real gain.
+
 ## Security (December 2026)
 All the Mitz & Simz apps share one address (`mitznsimz-cpu.github.io`), so they share browser storage, and a fault in one could reach the others.
 - **Own storage keys:** Tarokk uses only `tarokk_state` and `tarokk_stats`. On first run it moves its old `msTarokk.v1` / `msTarokk.stats` data across, then deletes only those two keys. It never touches any other key, least of all the Encounter Tracker's.

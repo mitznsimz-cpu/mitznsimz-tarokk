@@ -1,0 +1,152 @@
+// Test hands: fixed positions with a known right answer, from John McLeod's notes (Dec 2026) and
+// standard Tarokk technique. Each one is built from a real game state with the cards replaced.
+//   node puzzles.js [levels]        e.g. node puzzles.js seasoned,pro
+// Exits non-zero if a level that is expected to solve a puzzle gets it wrong.
+const E = require('./engine.js');
+const AI = require(process.env.AI_MODULE || './ai.js');
+
+const ALL = (() => { const d = []; for (let i = 1; i <= 22; i++) d.push('T' + i); for (const s of 'HDCS') for (const r of 'KQCJX') d.push(s + r); return d; })();
+
+// A position in play: four 9-card hands, who declared, the called card, the dealer (the player after
+// them leads), tarokks declared, items announced, and the cards played so far.
+function playPosition({ hands, declarer, called, dealer, declared = [0, 0, 0, 0], items = [], plays = [] }) {
+  const m = E.newMatch({ seed: 1, dealer });
+  const h = m.hand;
+  const used = new Set(hands.flat());
+  if (used.size !== 36 || hands.some(x => x.length !== 9)) throw new Error('hands must be 4 × 9 different cards');
+  const rest = ALL.filter(c => !used.has(c));
+  h.hands = hands.map(x => E.sortHand(x.slice()));
+  h.dealt = h.hands.map(x => x.slice());
+  h.talon = [];
+  h.declarer = declarer; h.level = 1;
+  h.bid.actions = [{ p: declarer, type: 'bid', level: 1, cue: null }];
+  h.skartBy = [[], [], [], []]; h.skartBy[declarer] = rest; h.skartD = rest.slice(); h.skartO = [];
+  h.called = called;
+  const partner = hands.findIndex(x => x.includes(called));
+  h.alone = partner === -1 || partner === declarer;
+  h.partner = h.alone ? -1 : partner;
+  h.tarokkCount = h.hands.map(x => x.filter(E.isT).length);
+  h.side = [0, 1, 2, 3].map(q => (q === declarer || q === h.partner ? 'D' : 'O'));
+  h.items = { game: { key: 'game', type: 'game', team: 'D', by: declarer, kontra: 0, kontraBy: [] } };
+  for (const { key, by } of items) {
+    const [team, type, param] = key.split(':');
+    h.items[key] = { key, type, param: param || null, team, by, kontra: 0, kontraBy: [] };
+  }
+  const pub = [null, null, null, null]; pub[declarer] = 'D';
+  h.ann = { turn: declarer, passes: 0, first: false, pub, ref: 'D', declared, mandatory: [[], [], [], []], turns: [1, 1, 1, 1], round: [] };
+  h.phase = 'play';
+  const lead = (dealer + 1) % 4;
+  h.play = { turn: lead, leader: lead, trick: [], tricks: [], trickNo: 1, lost: { D: false, O: false }, revealed: false };
+  for (const c of plays) E.act(m, h.play.turn, { type: 'play', card: c });
+  return m;
+}
+// A position at the announcements: the declarer (or the given player) is about to announce.
+function announcePosition({ hands, declarer, called, dealer, turn }) {
+  const m = playPosition({ hands, declarer, called, dealer });
+  const h = m.hand;
+  h.phase = 'announce'; h.play = null;
+  h.ann.turn = turn == null ? declarer : turn; h.ann.first = true; h.ann.turns = [0, 0, 0, 0];
+  return m;
+}
+
+const hand = s => s.split(/[ ,]+/).filter(Boolean);
+const tarokk = c => E.isT(c) && c !== 'T1';
+const PUZZLES = [
+  {
+    name: 'partner declared 9 tarokks: lead a tarokk',
+    why: 'John McLeod: drawing trumps is obviously right when your partner has 8 or 9.',
+    levels: ['seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 2, declarer: 1, called: 'T20', declared: [0, 9, 0, 0], hands: [
+      hand('T22 T11 T10 T3 DK DC CK CC SQ'), hand('T21 T19 T18 T17 T16 T15 T14 T13 T12'),
+      hand('T1 T9 T8 T7 T6 T2 SK SC HC'), hand('T20 T5 T4 HK HQ DQ DJ CQ SJ')] }),
+    seat: 3, ok: c => tarokk(c),
+  },
+  {
+    name: 'I declared 9 tarokks as declarer: lead a tarokk',
+    why: 'Draw the others\' tarokks first; the long tarokks then win.',
+    levels: ['seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 0, declarer: 1, called: 'T20', declared: [0, 9, 0, 0], hands: [
+      hand('T22 T11 T10 T3 DK DC CK CC SQ'), hand('T21 T19 T18 T17 T16 T15 T14 T13 HX'),
+      hand('T1 T9 T8 T7 T6 T2 SK SC HC'), hand('T20 T5 T4 T12 HK HQ DQ DJ CQ')] }),
+    seat: 1, ok: c => tarokk(c),
+  },
+  {
+    name: 'skíz holder: catch the XXI',
+    why: 'An opponent played the XXI and the skíz beats it: worth 21 to your side.',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 0, declarer: 1, called: 'T15', hands: [
+      hand('T22 T6 HK HQ HC DK DQ CK SK'), hand('T21 T20 T19 T18 T17 T16 T9 DC DJ'),
+      hand('T15 T14 T13 T12 T11 T10 T1 CQ CC'), hand('T8 T7 T5 T4 T3 T2 SQ SC SJ')],
+      plays: ['T21', 'T10', 'T2'] }),
+    seat: 0, ok: c => c === 'T22',
+  },
+  {
+    name: 'XXI holder, last to play: cash the XXI',
+    why: 'Nobody after you can hold the skíz, and with two tarokks left the XXI may be forced out later.',
+    levels: ['seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 0, declarer: 1, called: 'T15', hands: [
+      hand('T21 T6 HK HQ HC DK DQ CK SK'), hand('T20 T19 T18 T17 T16 T9 T1 DC DJ'),
+      hand('T22 T15 T14 T13 T12 T11 T10 CQ CC'), hand('T8 T7 T5 T4 T3 T2 SQ SC SJ')],
+      plays: ['T9', 'T12', 'T2'] }),
+    seat: 0, ok: c => c === 'T21',
+  },
+  {
+    name: 'XXI holder, skíz still to play: keep the XXI back',
+    why: 'A player after you may hold the skíz; play a small tarokk instead.',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 2, declarer: 1, called: 'T15', hands: [
+      hand('T21 T6 T4 HK HQ HC DK DQ CK'), hand('T20 T19 T18 T17 T16 T9 T1 DC DJ'),
+      hand('T22 T15 T14 T13 T12 T11 T10 CQ CC'), hand('T8 T7 T5 T3 T2 SK SQ SC SJ')],
+      plays: ['T2'] }),
+    seat: 0, ok: c => c !== 'T21',
+  },
+  {
+    name: 'partner wins for sure: add points',
+    why: 'Your partner has played the skíz: give it your cavalier (3 points), not the jack.',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => playPosition({ dealer: 2, declarer: 1, called: 'T20', hands: [
+      hand('T21 T6 T5 HQ DK DQ CK SK CC'), hand('T22 T19 T18 T17 T16 T9 T1 DC DJ'),
+      hand('T20 T15 T14 T13 T12 T11 HC HJ CQ'), hand('T10 T8 T7 T4 T3 T2 HK SQ SJ')],
+      plays: ['HK', 'HQ', 'T22'] }), // seat 1 is the declarer; seat 2 holds the called XX, so knows it
+    seat: 2, ok: c => c === 'HC',
+  },
+];
+const ANNOUNCE = [
+  {
+    name: 'declarer with all three honours and 5 tarokks: announce trull',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => announcePosition({ dealer: 0, declarer: 1, called: 'T20', hands: [
+      hand('T19 T11 T10 T3 DK DC CK CC SQ'), hand('T22 T21 T1 T18 T17 HX DX CX SX'),
+      hand('T16 T9 T8 T7 T6 T2 SK SC HC'), hand('T20 T15 T14 T13 T12 T5 T4 HK HQ')] }),
+    seat: 1, ok: a => (a.bonuses || []).includes('D:trull'),
+  },
+  {
+    name: 'declarer with the pagát and 8 low tarokks: no ultimó',
+    levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => announcePosition({ dealer: 0, declarer: 1, called: 'T20', hands: [
+      hand('T22 T21 T19 T18 DK DC CK CC SQ'), hand('T1 T2 T3 T4 T5 T6 T7 T8 HX'),
+      hand('T16 T15 T14 T13 T12 T9 SK SC HC'), hand('T20 T17 T11 T10 HK HQ DQ DJ CQ')] }),
+    seat: 1, ok: a => !(a.bonuses || []).includes('D:ultimo'),
+  },
+];
+
+const levels = (process.argv[2] || 'intermediate,seasoned,pro').split(',');
+let fails = 0, total = 0;
+for (const lvl of levels) {
+  let good = 0, n = 0;
+  for (const p of PUZZLES.concat(ANNOUNCE)) {
+    const m = p.pos();
+    const pd = E.pending(m);
+    if (pd.player !== p.seat) throw new Error(`${p.name}: seat ${pd.player} to act, not ${p.seat}`);
+    const a = AI.choose(m, lvl);
+    const got = a.type === 'play' ? a.card : a;
+    const pass = p.ok(got);
+    const expected = p.levels.includes(lvl);
+    n++; if (pass) good++;
+    if (!pass) console.log(`${expected ? 'FAIL' : 'miss'} [${lvl}] ${p.name}: chose ${a.type === 'play' ? a.card : JSON.stringify(a)}`);
+    if (!pass && expected) fails++;
+    total++;
+  }
+  console.log(`${lvl}: ${good}/${n} test hands`);
+}
+process.exit(fails ? 1 : 0);
