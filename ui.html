@@ -98,6 +98,8 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 .nmt{display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;vertical-align:bottom}
 .seat.s0 .nmt{-webkit-line-clamp:1}
 .txtin{font:inherit;font-size:16px;width:100%;max-width:280px;padding:9px 11px;border-radius:9px;border:1px solid var(--gold);background:#fffaf0;color:#2a0609;margin:4px 0}
+.report{margin-top:14px;padding-top:10px;border-top:1px solid #fff2}
+.report textarea{max-width:100%;font-size:11px;font-family:ui-monospace,Menlo,monospace;margin-top:8px}
 .lnk{background:none;border:0;padding:4px 6px;color:var(--gold2);text-decoration:underline;cursor:pointer;font-size:12px}
 #zoom{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:#000c;cursor:zoom-out;animation:zfade .15s ease}
 #zoom[hidden]{display:none}
@@ -705,7 +707,9 @@ function renderModal() {
   else if (m === 'about') body = aboutHTML();
   else if (m === 'stats') body = statsHTML();
   else if (m === 'scores') body = scoresHTML();
-  else if (m === 'log') body = `<h2>Hand log</h2>` + h.log.map(l => `<div class="logl ${l.kind}">${esc(l.text)}</div>`).join('');
+  else if (m === 'log') body = `<h2>Hand log</h2>` + h.log.map(l => `<div class="logl ${l.kind}">${esc(l.text)}</div>`).join('') +
+    (!ui.tut && ui.rec ? `<div class="report"><p class="hint">Did Mitz or Simz, or one of the players, do something strange this hand? Copy a report code and email it to <b>mitznsimz@gmail.com</b> with a line about what looked wrong. The code holds this hand's cards and moves, nothing else.</p>
+    <button class="btn" data-act="report">Copy a report code for this hand</button><div id="reportout"></div></div>` : '');
   else if (m === 'rules') body = rulesHTML();
   else if (m === 'settings') body = settingsHTML();
   else if (m === 'rename') body = renameHTML();
@@ -964,8 +968,29 @@ function syncBubbles() {
   ui.logSeen = h.log.length;
   if (h.phase === 'play' && h.play.trick.length > 0) ui.bubbles = {};
 }
+// Keep this hand's starting position and every move since, so a strange play can be reported exactly.
+function recordMove(p, a) {
+  const key = M.seed + ':' + M.handNo;
+  if (!ui.rec || ui.rec.key !== key) {
+    const snap = JSON.parse(JSON.stringify(Object.assign({}, M, { history: [], lastHand: null, hand: Object.assign({}, M.hand, { log: [] }) })));
+    ui.rec = { key, start: snap, acts: [] };
+  }
+  ui.rec.acts.push([p, JSON.parse(JSON.stringify(a))]);
+}
+async function reportCode() {
+  if (!ui.rec) return null;
+  const json = JSON.stringify({ v: 1, app: VERSION, start: ui.rec.start, acts: ui.rec.acts });
+  let bytes = new TextEncoder().encode(json), tag = 'J';
+  if (typeof CompressionStream !== 'undefined') {
+    const st = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    bytes = new Uint8Array(await new Response(st).arrayBuffer()); tag = 'Z';
+  }
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return 'TAROKK1' + tag + '.' + btoa(bin);
+}
 function doAct(p, a, fromRect) {
   const h = M.hand;
+  if (!ui.tut) recordMove(p, a);
   const before = h.play ? h.play.tricks.length : 0;
   const phase = h.phase;
   const hatBefore = h.hat;
@@ -1153,6 +1178,16 @@ document.addEventListener('click', ev => {
       return;
     case 'close': closeModal(); return;
     case 'unzoom': unzoom(); return;
+    case 'report': {
+      reportCode().then(code => {
+        const out = $('#reportout'); if (!out || !code) return;
+        out.innerHTML = `<textarea class="txtin" rows="3" readonly aria-label="Report code"></textarea><p class="hint" id="reportmsg"></p>`;
+        const ta = out.querySelector('textarea'); ta.value = code; ta.select();
+        const done = ok => { $('#reportmsg').textContent = ok ? 'Copied. Paste it into your email.' : 'Select the code above and copy it.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => done(true), () => done(false)); else done(false);
+      });
+      return;
+    }
     case 'rename': {
       const p = +t.dataset.seat;
       if (!canRename(p)) return;

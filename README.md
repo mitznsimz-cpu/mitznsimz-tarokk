@@ -53,6 +53,12 @@ Run `node test.js && node build.js && node test-security.js` after any change.
 - Interface: Settings → Card counter (tarokks the others still hold, honours still out; on by default) and Tap twice to play a card (off by default). Announcements show "Declarers" / "Defenders", and declared tarokk counts.
 - `puzzles.js` has 11 test hands now (catching the pagát cheaply, cashing kings after four kings, a partner's trull with two honours).
 
+## Discards, the call, sharper simulations, report codes (December 2026)
+- Pro also searches its discards (against clearing a short suit, banking points, and single swaps) and its partner call. The rules already choose well here: at 200 deals per decision the search changed 1 decision in 55, so it rarely overrides them.
+- Inside the search, the imagined players make their bids and announcements by Seasoned rules instead of Intermediate's. With both versions searching, the results were even on half the deals and +0.98 on the other half, from a handful of hands: no clear change.
+- Tuning: when to stop leading kings and how many tarokks the declarer needs to lead them made no difference within ±2 and ±1 (`TUNE.kingTrick`, `TUNE.declTrump`), so they stay as they were.
+- Report codes: Log → "Copy a report code for this hand" copies the hand's starting position and every move since (compressed, about 1 KB). `node report.js <code>` replays it move by move; `--at N` prints the position before move N, ready to turn into a test hand. Codes go through the same checks as saved games.
+
 ## Security (December 2026)
 All the Mitz & Simz apps share one address (`mitznsimz-cpu.github.io`), so they share browser storage, and a fault in one could reach the others.
 - **Own storage keys:** Tarokk uses only `tarokk_state` and `tarokk_stats`. On first run it moves its old `msTarokk.v1` / `msTarokk.stats` data across, then deletes only those two keys. It never touches any other key, least of all the Encounter Tracker's.

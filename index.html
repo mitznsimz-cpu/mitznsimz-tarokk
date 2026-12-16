@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-pn5swYw3NsYMoC3uVwKJMmZ5TXy9fyVdsC2+b3J8o9g=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-4QYkGSQSkvLsrs+crraiVEeBngfzxb9HLMrp8ZYMgPc='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-S/TAUlAGnmV886POdeap9UeIL+07JCr4AUiTHI6QHGA=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-CjL40dPQJgvguotyeI24MZwIyn42yOyPc8BLiB7c2ug='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -100,6 +100,8 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 .nmt{display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;vertical-align:bottom}
 .seat.s0 .nmt{-webkit-line-clamp:1}
 .txtin{font:inherit;font-size:16px;width:100%;max-width:280px;padding:9px 11px;border-radius:9px;border:1px solid var(--gold);background:#fffaf0;color:#2a0609;margin:4px 0}
+.report{margin-top:14px;padding-top:10px;border-top:1px solid #fff2}
+.report textarea{max-width:100%;font-size:11px;font-family:ui-monospace,Menlo,monospace;margin-top:8px}
 .lnk{background:none;border:0;padding:4px 6px;color:var(--gold2);text-decoration:underline;cursor:pointer;font-size:12px}
 #zoom{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:#000c;cursor:zoom-out;animation:zfade .15s ease}
 #zoom[hidden]{display:none}
@@ -1135,7 +1137,7 @@ const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
 // Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
 // less strength than before (+0.37 gold per player per hand); moving the kontra threshold made no difference.
-const TUNE = { bid: 2, kontra: 0 };
+const TUNE = { bid: 2, kontra: 0, kingTrick: 0, declTrump: 0 };
 const FLAGS = (typeof process !== 'undefined' && process.env && process.env.TAROKK_AI) ? Object.fromEntries(process.env.TAROKK_AI.split(',').map(k => k.includes('=') ? [k.split('=')[0], +k.split('=')[1]] : [k, true])) : {};
 
 function strength(hand) {
@@ -1497,11 +1499,11 @@ function heuristicPlay(m, p, legal, track) {
     let kings = legal.filter(isKing);
     if (track) kings = kings.filter(c => others.every(q => rel_(q) === 'ally' || !vd[q][c[0]] || vd[q].T));
     else kings = kings.filter(c => suitPlayed(h, c[0]) === 0);
-    if (kings.length && (pl.trickNo <= (track ? 7 : 5) || goal.kings)) return kings[0];
+    if (kings.length && (pl.trickNo <= (track ? 7 : 5) + TUNE.kingTrick || goal.kings)) return kings[0];
     if (ts.length) {
       const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
       if (S === 'D' && top.length && nT >= 3) return top.sort((a, b) => tv(a) - tv(b))[0];
-      if (S === 'D' && nT >= 5) return lowest(ts, keep.concat(['T22']));
+      if (S === 'D' && nT >= 5 + TUNE.declTrump) return lowest(ts, keep.concat(['T22']));
     }
     let suits = legal.filter(c => !isT(c));
     if (track && suits.length) { // prefer a suit an ally is void in (they can trump it)
@@ -1831,7 +1833,7 @@ function finishHand(sim) {
       const pd = E.pending(sim);
       if (pd.type === 'end' || pd.type === 'over') break;
       if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: heuristicPlay(sim, pd.player, pd.legal, true) }); }
-      else E.act(sim, pd.player, choose(sim, 'intermediate'));
+      else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
   } catch (e) { return null; }
   return sim.hand.result ? sim.hand.result.deltas : [0, 0, 0, 0];
@@ -1855,6 +1857,29 @@ function announceCandidates(m, p, base) {
   }
   const seen = new Set();
   return out.filter(a => { const j = JSON.stringify([a.declare, a.bonuses.slice().sort(), a.kontras.slice().sort()]); if (seen.has(j) || E.validateAnnounce(h, p, a)) return false; seen.add(j); return true; }).slice(0, 9);
+}
+// Discards to compare with the rule-of-thumb set: clearing a short suit (to trump it later), banking
+// the most points (the declarer's discards count for the declarer's side), and single swaps.
+function discardCandidates(m, p, base) {
+  const h = m.hand, need = h.exch.need[p], hand = h.hands[p];
+  const legal = hand.filter(c => !E.discardForbidden(h, p, c));
+  const plain = legal.filter(c => !isT(c));
+  const fill = set => { const out = set.slice(0, need); for (const c of base) if (out.length < need && !out.includes(c)) out.push(c); for (const c of legal) if (out.length < need && !out.includes(c)) out.push(c); return out; };
+  const sets = [base];
+  for (const su of SUITS) {
+    const cards = plain.filter(c => c[0] === su);
+    if (cards.length && cards.length <= need && !hand.some(c => c === su + 'K')) sets.push(fill(cards));
+  }
+  if (p === h.declarer) sets.push(fill(plain.slice().sort((a, b) => points(b) - points(a))));
+  const spare = plain.filter(c => !base.includes(c));
+  for (let i = 0; i < 6 && spare.length; i++) {
+    const k = Math.floor(rnd(m) * base.length), c = spare[Math.floor(rnd(m) * spare.length)];
+    sets.push(base.map((x, j) => (j === k ? c : x)));
+  }
+  const seen = new Set();
+  return sets.filter(x => x.length === need && new Set(x).size === need && x.every(c => legal.includes(c)))
+    .filter(x => { const j = x.slice().sort().join(); if (seen.has(j)) return false; seen.add(j); return true; })
+    .slice(0, 8).map(cards => ({ type: 'discard', cards }));
 }
 // Try each choice on the same sampled deals; move away from the rule-of-thumb choice (first) only
 // when another does clearly better on average.
@@ -1898,9 +1923,18 @@ function choose(m, level, opts) {
         .filter(x => !(x.type === base.type && x.level === base.level)));
       return searchChoice(m, p, cands, opts);
     }
-    case 'discard': return { type: 'discard', cards: discard(m, p, level) };
+    case 'discard': {
+      const base = { type: 'discard', cards: discard(m, p, level) };
+      if (level !== 'pro' || !opts || FLAGS.noSearchDiscard) return base;
+      return searchChoice(m, p, discardCandidates(m, p, base.cards), opts);
+    }
     case 'annul': return { type: 'annul', yes: annul(m, p) };
-    case 'call': return { type: 'call', card: call(m, p) };
+    case 'call': {
+      const base = { type: 'call', card: call(m, p) };
+      if (level !== 'pro' || !opts || FLAGS.noSearchCall) return base;
+      const cands = [base].concat(E.callOptions(m.hand).filter(o => o.card !== base.card).map(o => ({ type: 'call', card: o.card })));
+      return searchChoice(m, p, cands, opts);
+    }
     case 'announce': {
       const base = announce(m, p, level);
       if (level !== 'pro' || !opts || FLAGS.noSearchAnn) return base;
@@ -2547,7 +2581,9 @@ function renderModal() {
   else if (m === 'about') body = aboutHTML();
   else if (m === 'stats') body = statsHTML();
   else if (m === 'scores') body = scoresHTML();
-  else if (m === 'log') body = `<h2>Hand log</h2>` + h.log.map(l => `<div class="logl ${l.kind}">${esc(l.text)}</div>`).join('');
+  else if (m === 'log') body = `<h2>Hand log</h2>` + h.log.map(l => `<div class="logl ${l.kind}">${esc(l.text)}</div>`).join('') +
+    (!ui.tut && ui.rec ? `<div class="report"><p class="hint">Did Mitz or Simz, or one of the players, do something strange this hand? Copy a report code and email it to <b>mitznsimz@gmail.com</b> with a line about what looked wrong. The code holds this hand's cards and moves, nothing else.</p>
+    <button class="btn" data-act="report">Copy a report code for this hand</button><div id="reportout"></div></div>` : '');
   else if (m === 'rules') body = rulesHTML();
   else if (m === 'settings') body = settingsHTML();
   else if (m === 'rename') body = renameHTML();
@@ -2806,8 +2842,29 @@ function syncBubbles() {
   ui.logSeen = h.log.length;
   if (h.phase === 'play' && h.play.trick.length > 0) ui.bubbles = {};
 }
+// Keep this hand's starting position and every move since, so a strange play can be reported exactly.
+function recordMove(p, a) {
+  const key = M.seed + ':' + M.handNo;
+  if (!ui.rec || ui.rec.key !== key) {
+    const snap = JSON.parse(JSON.stringify(Object.assign({}, M, { history: [], lastHand: null, hand: Object.assign({}, M.hand, { log: [] }) })));
+    ui.rec = { key, start: snap, acts: [] };
+  }
+  ui.rec.acts.push([p, JSON.parse(JSON.stringify(a))]);
+}
+async function reportCode() {
+  if (!ui.rec) return null;
+  const json = JSON.stringify({ v: 1, app: VERSION, start: ui.rec.start, acts: ui.rec.acts });
+  let bytes = new TextEncoder().encode(json), tag = 'J';
+  if (typeof CompressionStream !== 'undefined') {
+    const st = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    bytes = new Uint8Array(await new Response(st).arrayBuffer()); tag = 'Z';
+  }
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return 'TAROKK1' + tag + '.' + btoa(bin);
+}
 function doAct(p, a, fromRect) {
   const h = M.hand;
+  if (!ui.tut) recordMove(p, a);
   const before = h.play ? h.play.tricks.length : 0;
   const phase = h.phase;
   const hatBefore = h.hat;
@@ -2995,6 +3052,16 @@ document.addEventListener('click', ev => {
       return;
     case 'close': closeModal(); return;
     case 'unzoom': unzoom(); return;
+    case 'report': {
+      reportCode().then(code => {
+        const out = $('#reportout'); if (!out || !code) return;
+        out.innerHTML = `<textarea class="txtin" rows="3" readonly aria-label="Report code"></textarea><p class="hint" id="reportmsg"></p>`;
+        const ta = out.querySelector('textarea'); ta.value = code; ta.select();
+        const done = ok => { $('#reportmsg').textContent = ok ? 'Copied. Paste it into your email.' : 'Select the code above and copy it.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => done(true), () => done(false)); else done(false);
+      });
+      return;
+    }
     case 'rename': {
       const p = +t.dataset.seat;
       if (!canRename(p)) return;
