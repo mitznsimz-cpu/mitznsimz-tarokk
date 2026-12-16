@@ -73,6 +73,11 @@ function discard(m, p, level) {
   let hand = h.hands[p].slice();
   const chosen = [];
   const isDecl = p === h.declarer;
+  // Kégl: players whose discards count for themselves (the declarer, and anyone sure to defend: here, a
+  // non-declarer without the XX) throw high-value suit cards; the declarer's partner throws low ones.
+  const ownPile = isDecl || (!FLAGS.noKeglDiscard && !hand.includes('T20') && !(h.bid.cue && h.bid.cue.card && hand.includes(h.bid.cue.card)));
+  // ...and a declarer with 8 tarokks but no king keeps a queen: it can win late once the king is gone
+  const keepQueen = !FLAGS.noKeglDiscard && isDecl && hand.filter(isT).length >= 8 && !hand.some(isKing);
   for (let k = 0; k < need; k++) {
     const legal = hand.filter(c => !E.discardForbidden(h, p, c));
     let best = null;
@@ -87,7 +92,8 @@ function discard(m, p, level) {
         else {
           const len = hand.filter(x => x[0] === c[0]).length;
           const hasKing = hand.includes(c[0] + 'K');
-          sc = 20 + (isDecl ? points(c) * 1.2 : -points(c) * 1.5) + (hasKing ? -2 : 0) + (6 - len * 1.6);
+          sc = 20 + (ownPile ? points(c) * 1.2 : -points(c) * 1.5) + (hasKing ? -2 : 0) + (6 - len * 1.6);
+          if (keepQueen && c[1] === 'Q' && hand.filter(x => !isT(x) && x[1] === 'Q').length === 1) sc -= 40;
         }
         if (sc > bestScore) { bestScore = sc; best = c; }
       }
@@ -163,6 +169,11 @@ function announce(m, p, level) {
       if (trullSafe(hand)) want('O:trull');
       if (ultimoSafe(h, p)) want('O:ultimo');
     }
+  }
+  if (!novice && (level !== 'intermediate' || !h.ann.turns[p])) {
+    const kb = keglBonuses(h, p);
+    for (const k of kb) want(k);
+    if (kb.length) a.sure = true;
   }
   if (!novice) for (const k of o.kontras) {
     const it = h.items[k.key];
@@ -352,6 +363,10 @@ function heuristicPlay(m, p, legal, track) {
     const ulti = h.items[S + ':ultimo'];
     if ((goal.antiUlti || (track && enemyUlti && FLAGS.hunt)) && !goal.big) { // keep tarokks for the last trick: lead suits instead
       const plain = legal.filter(c => !isT(c));
+      if (plain.length && !FLAGS.noKeglPlay) { // Kégl: "lead a black suit against an ultimó", the short one
+        const black = plain.filter(c => c[0] === 'C' || c[0] === 'S');
+        if (black.length) { const len = su => hand.filter(c => c[0] === su).length; return black.sort((a, b) => len(a[0]) - len(b[0]) || points(a) - points(b))[0]; }
+      }
       if (plain.length) return FLAGS.huntLow ? lowest(plain, []) : (plain.find(isKing) || lowest(plain, []));
     }
     if (ulti && ts.length) {
@@ -382,6 +397,18 @@ function heuristicPlay(m, p, legal, track) {
     if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
       const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
       if (low.length) return lowest(low, []);
+    }
+    if (!FLAGS.noKeglPlay && !omni) {
+      // Kégl: the declarer's partner leads tarokks (low ones, keeping the honours), above all after a trull
+      if (S === 'D' && p === h.partner && hand.includes(h.called) && pl.trickNo <= 6 && (goal.trull || nT >= 4)) {
+        const low = ts.filter(c => !['T1', 'T21', 'T22'].includes(c));
+        if (low.length) return lowest(low, []);
+      }
+      // Kégl: a defender's first lead comes from a suit without its king, to hinder a strong declarer
+      if (pl.trickNo === 1 && S === 'O') {
+        const kingless = legal.filter(c => !isT(c) && !hand.includes(c[0] + 'K'));
+        if (kingless.length) return lowest(kingless, []);
+      }
     }
     let kings = legal.filter(isKing);
     if (track) kings = kings.filter(c => others.every(q => rel_(q) === 'ally' || !vd[q][c[0]] || vd[q].T));
@@ -433,7 +460,8 @@ function heuristicPlay(m, p, legal, track) {
     let safe = isLast || cur.c === 'T22' || topTrump(cur.c);
     if (!safe && track && !isT(cur.c)) // ally's suit card holds if nobody after can beat it
       safe = after.every(q => rel_(q) === 'ally' || (!vd[q][led])) && cur.c[1] === 'K' && suitPlayed(h, led) === 0;
-    if (safe) return highestPts(legal, isLast ? ['T22'] : ['T22', 'T21', 'T1']);
+    // Kégl: with a trull to make, don't drop the pagát on a partner's small tarokk; keep it to force high ones out
+    if (safe) return highestPts(legal, isLast ? (goal.trull && !FLAGS.noKeglPlay && pl.trickNo < 8 ? ['T22', 'T1'] : ['T22']) : ['T22', 'T21', 'T1']);
     if (!(track && FLAGS.cover && after.some(q => rel_(q) !== 'ally') && winners.length)) return lowest(legal, keep.concat(['T22']));
     // an opponent can still overtake my partner: play to win it myself, as if the partner weren't there
   }
@@ -449,6 +477,11 @@ function heuristicPlay(m, p, legal, track) {
     const safeWins = winners.filter(c => topTrump(c) || (!isT(c) && led !== 'T' && c[1] === 'K' && suitPlayed(h, led) === 0 &&
       (!track || after.every(q => !vd[q][led] || rel_(q) === 'ally'))));
     if (safeWins.length && (pts >= 3 || relW === 'enemy')) {
+      // Kégl: the XX's holder who couldn't announce trull shows his high honour first, when it's safe
+      if (!FLAGS.noKeglPlay && !omni && S === 'D' && p === h.partner && hand.includes('T20') && safeWins.includes('T20') && !h.items['D:trull']) {
+        if (safeWins.includes('T22')) return 'T22';
+        if (safeWins.includes('T21') && (!skizOut || isLast || after.every(q => rel_(q) === 'ally'))) return 'T21';
+      }
       const nonHonour = safeWins.filter(c => c !== 'T21' && c !== 'T22');
       return (nonHonour.length ? nonHonour : safeWins).sort((a, b) => str(a) - str(b))[0];
     }
@@ -665,6 +698,18 @@ function proPlay(m, p, legal, budget, ms) {
   else if (!FLAGS.noLongLead && !h.play.trick.length && legal.some(c => !isT(c)) &&
       [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
     legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
+  // Kégl: a defender's first lead from a suit without its king (hinders a strong declarer); against an
+  // ultimó, a short black suit. Nudges, as the play-outs see every card and under-rate both.
+  if (!FLAGS.noKeglPlay && !h.play.trick.length && h.side[p] === 'O') {
+    const hand = h.hands[p], len = su => hand.filter(c => c[0] === su).length;
+    if (h.play.trickNo === 1 && !h.items['D:ultimo'])
+      legal.forEach((c, k) => { if (!isT(c) && !hand.includes(c[0] + 'K')) total[k] += used * 2; });
+    if (h.items['D:ultimo'] && !hand.includes('T1')) {
+      const black = legal.filter(c => c[0] === 'C' || c[0] === 'S');
+      const shortest = Math.min(...black.map(c => len(c[0])));
+      legal.forEach((c, k) => { if (black.includes(c) && len(c[0]) === shortest) total[k] += used * 2; });
+    }
+  }
   let best = 0;
   for (let k = 1; k < legal.length; k++) if (total[k] > total[best]) best = k;
   if (FLAGS.debugPro) console.log('proPlay', p, used, legal.map((c, k) => c + ' ' + (total[k] / used).toFixed(2)).join('  '));
@@ -786,11 +831,38 @@ function twoHonourTrull(h, p) {
   if (h.bid.yielded && h.bid.yielded.to === p && hi === 1 && (pagat ? nT >= 4 : nT >= 5)) return true;
   return false;
 }
+// Announcements from Lóránt Kégl's advice for advanced players (Dec 2026), each checked by playing both
+// ways out with real Pro play: bonuses this player should make now, which the search may not take back.
+//  - the called partner with one high honour and 5+ tarokks: trull (measured +0.15, give or take 0.4)
+//  - the declarer announced trull and 8/9 tarokks: the partner with 5+ (4+ against 9) encourages with
+//    four kings if every suit held has its king, else double game (measured +2.3, give or take 0.6)
+//  - second round, partner has announced a bonus or 8/9 tarokks: trull with a high honour and 4+ tarokks
+//    (measured about even; the expert's advice)
+function keglBonuses(h, p) {
+  if (FLAGS.noKegl || h.side[p] !== 'D' || h.alone) return [];
+  const hand = h.hands[p], nT = hand.filter(isT).length, out = [];
+  const hi = ['T21', 'T22'].filter(c => hand.includes(c)).length, d = h.declarer;
+  const known = p === h.partner && hand.includes(h.called);
+  if (!h.ann.turns[p]) {
+    if (known && hi === 1 && !hand.includes('T1') && nT >= 5) out.push('D:trull');
+    if (known && h.items['D:trull'] && h.items['D:trull'].by === d && h.ann.declared[d] >= 8 && nT >= (h.ann.declared[d] >= 9 ? 4 : 5)) {
+      const suits = SUITS.filter(su => hand.some(c => c[0] === su));
+      out.push(suits.every(su => hand.includes(su + 'K')) ? 'D:kings4' : 'D:double');
+    }
+  } else if (!h.items['D:trull'] && hi >= 1 && nT >= 4) {
+    const mate = p === d ? h.partner : d;
+    const mateKnown = mate >= 0 && (p === d ? h.ann.pub[mate] === 'D' : known);
+    if (mateKnown && (Object.values(h.items).some(it => it.by === mate && it.type !== 'game') || h.ann.declared[mate] >= 8)) out.push('D:trull');
+  }
+  const o = E.announceOptions(h, p);
+  return out.filter(k => o.bonuses.some(b => b.key === k) && !(h.items[k]));
+}
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);
   const mand = { bonuses: [], kontras: [] };
   for (const md of o.mandatory) { if (md.kind === 'kontraGame') mand.kontras.push('game'); if (md.kind === 'ultimo') mand.bonuses.push(h.side[p] + ':ultimo'); }
   if (twoHonourTrull(h, p) && base.bonuses.includes('D:trull')) mand.bonuses.push('D:trull'); // kept: see announce()
+  for (const k of keglBonuses(h, p)) if (base.bonuses.includes(k) && !mand.bonuses.includes(k)) mand.bonuses.push(k);
   const out = [base, { type: 'announce', declare: base.declare, bonuses: mand.bonuses.slice(), kontras: mand.kontras.slice() }];
   const KEY_TYPES = ['trull', 'kings4', 'ultimo', 'double', 'volat', 'xxi'];
   for (const b of o.bonuses) if (KEY_TYPES.includes(b.type)) {

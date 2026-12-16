@@ -189,11 +189,32 @@ const REPORTS = [
 ];
 for (const r of REPORTS) r.search = true;
 
+// From Lóránt Kégl's advice for advanced players (Dec 2026)
+const KEGL = [
+  { name: 'Kégl: the called partner with the XXI and 5 tarokks announces trull', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => announcePosition({ dealer: 0, declarer: 1, called: 'T20', turn: 3, hands: [
+      hand('T19 T11 T10 T3 DK DC CK CC SQ'), hand('T22 T18 T17 T16 T15 HX DX CX SX'),
+      hand('T1 T9 T8 T7 T6 T2 SK SC HC'), hand('T21 T20 T14 T13 T12 T5 HK HQ DQ')] }),
+    seat: 3, ok: a => (a.bonuses || []).includes('D:trull') },
+  { name: 'Kégl: declarer showed trull and 8 tarokks: the partner with 5 encourages', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => { const m = announcePosition({ dealer: 0, declarer: 1, called: 'T20', turn: 3, hands: [
+      hand('T19 T11 T10 HQ DK DC CK CC SQ'), hand('T22 T21 T1 T18 T17 T16 T15 T14 SX'),
+      hand('T9 T8 T7 T6 T2 HX SK SC HC'), hand('T20 T13 T12 T5 T3 HK DQ DX CX')] });
+      const h = m.hand; h.items['D:trull'] = { key: 'D:trull', type: 'trull', param: null, team: 'D', by: 1, kontra: 0, kontraBy: [] };
+      h.ann.declared[1] = 8; h.ann.turns[1] = 1; return m; },
+    seat: 3, ok: a => (a.bonuses || []).some(k => k === 'D:double' || k === 'D:kings4') },
+  { name: 'Kégl: a defender leads to the first trick from a suit without its king', levels: ['intermediate'],
+    pos: () => playPosition({ dealer: 3, declarer: 1, called: 'T20', hands: [
+      hand('T19 T11 T10 HK HQ DK DQ CJ CX'), hand('T22 T21 T16 T15 T14 T13 SX SQ HC'),
+      hand('T18 T9 T8 T7 T6 T2 SK SC HX'), hand('T20 T17 T12 T5 T3 T1 HJ DC CK')] }),
+    seat: 0, ok: c => c === 'CJ' || c === 'CX' },
+];
+
 const levels = (process.argv[2] || 'intermediate,seasoned,pro').split(',');
 let fails = 0, total = 0;
 for (const lvl of levels) {
   let good = 0, n = 0;
-  for (const p of PUZZLES.concat(ANNOUNCE, REPORTS)) {
+  for (const p of PUZZLES.concat(ANNOUNCE, REPORTS, KEGL)) {
     const m = p.pos();
     const pd = E.pending(m);
     if (pd.player !== p.seat) throw new Error(`${p.name}: seat ${pd.player} to act, not ${p.seat}`);
