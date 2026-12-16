@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-OJeNobzXkwq/8gktfOpsH/aM977Mia3RmWktk/GM0zI=' 'sha256-Uovd1xGsTfynXc/carXyVx00VgP5LjAlGSkR7zZxUko=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-tbXt9BLfJhZglO1Rj+simUP17orXfzK6HPflTREQG64='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-OJeNobzXkwq/8gktfOpsH/aM977Mia3RmWktk/GM0zI=' 'sha256-cawqIGd+sIYxu9+/QEP7rLxoBLxwIHglnobUznkzhJ4=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-tbXt9BLfJhZglO1Rj+simUP17orXfzK6HPflTREQG64='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -1255,6 +1255,10 @@ const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.
 // the learned card-play model (model.js), used in the search's imagined play-outs when it has weights
 const MODEL = (typeof module !== 'undefined' && module.exports) ? require('./model.js') : root.TarokkModel;
 const useModel = () => !!(MODEL && MODEL.ready() && !FLAGS.noModel);
+// How the model helps: as a second opinion on each real decision (default), or by playing every card in the
+// imagined play-outs (FLAGS.modelRollouts: sharper, but about six times slower per imagined deal).
+const modelInRollouts = () => useModel() && FLAGS.modelRollouts;
+const MODEL_WEIGHT = () => (FLAGS.modelWeight != null ? +FLAGS.modelWeight : 4);
 const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
 // Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
@@ -1836,7 +1840,7 @@ function rollout(sim) {
     const q = sim.hand.play.turn;
     const legal = E.legalPlays(sim.hand, q);
     const rule = heuristicPlay(sim, q, legal, false);
-    E.act(sim, q, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, q, legal, rule) : rule });
+    E.act(sim, q, { type: 'play', card: modelInRollouts() ? MODEL.pick(sim.hand, q, legal, rule) : rule });
   }
 }
 function evalFor(sim, p) {
@@ -1860,6 +1864,11 @@ function proPlay(m, p, legal, budget, ms) {
     if (!w) break;
     const base = buildSim(m, p, w);
     const baseJSON = JSON.stringify(base.hand);
+    // the model's second opinion, on this guessed deal (it needs every hand, so it is asked per deal)
+    if (useModel() && !FLAGS.modelRollouts && legal.length > 1) {
+      const sc = MODEL.scores(base.hand, p, legal), wgt = MODEL_WEIGHT();
+      legal.forEach((c, k) => { total[k] += wgt * sc[k]; });
+    }
     legal.forEach((c, k) => {
       const sim = Object.assign({}, base, { rs: { s: base.rs.s }, scores: [0, 0, 0, 0], hand: JSON.parse(baseJSON) });
       if (!FLAGS.noOmni) sim.hand.omni = true;
@@ -1958,7 +1967,7 @@ function finishHand(sim) {
       if (pd.type === 'play') {
         sim.hand.omni = true;
         const rule = heuristicPlay(sim, pd.player, pd.legal, true);
-        E.act(sim, pd.player, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, pd.player, pd.legal, rule) : rule });
+        E.act(sim, pd.player, { type: 'play', card: modelInRollouts() ? MODEL.pick(sim.hand, pd.player, pd.legal, rule) : rule });
       }
       else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
