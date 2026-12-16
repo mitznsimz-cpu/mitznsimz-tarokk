@@ -39,7 +39,10 @@ if (isMainThread) {
   const rand = () => { rng ^= rng << 13; rng >>>= 0; rng ^= rng >>> 17; rng ^= rng << 5; rng >>>= 0; return rng / 4294967296; };
   const choosePlay = (m, p, legal, explore) => {
     if (explore && legal.length > 1 && rand() < eps) return legal[Math.floor(rand() * legal.length)];
-    return policy === 'model' && M.ready() ? M.pick(m.hand, p, legal) : AI.heuristicPlay(m, p, legal, true);
+    // --policy model: the rules, corrected by the model where it is clearly surer (as model.pick does with a
+    // rule card). The model alone played worse continuations, and a model trained on those came out weaker.
+    const rule = AI.heuristicPlay(m, p, legal, true);
+    return policy === 'model' && M.ready() ? M.pick(m.hand, p, legal, rule) : rule;
   };
   // play to the end; returns the result (or null if it wasn't played out)
   const finish = (m, rec, explore) => {
