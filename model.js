@@ -70,6 +70,7 @@ function inputVector(h, p, card) {
 let NET = null;
 function load(w) {
   if (!w || w.nIn !== N_IN) { NET = null; return false; }
+  if (w.margin != null) MARGIN = w.margin;
   const dec = s => { const b = typeof atob === 'function' ? Uint8Array.from(atob(s), ch => ch.charCodeAt(0)) : new Uint8Array(Buffer.from(s, 'base64')); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
   NET = { sizes: w.sizes, W: w.W.map(dec), B: w.B.map(dec) };
   return true;
@@ -91,12 +92,17 @@ function scores(h, p, legal) {
     return out;
   });
 }
-function pick(h, p, legal) {
-  if (!NET || legal.length === 1) return legal[0];
+// The model's favourite card. Given the rules' choice, it only overrides it when it is clearly surer
+// (by more than `margin` on its scale), so the model corrects the rules rather than replacing them.
+let MARGIN = 1;
+function pick(h, p, legal, ruleCard) {
+  if (!NET || legal.length === 1) return ruleCard || legal[0];
   const s = scores(h, p, legal);
   let best = 0;
   for (let i = 1; i < s.length; i++) if (s[i] > s[best]) best = i;
-  return legal[best];
+  if (ruleCard == null) return legal[best];
+  const r = legal.indexOf(ruleCard);
+  return r >= 0 && s[best] - s[r] <= MARGIN ? ruleCard : legal[best];
 }
 
 const WEIGHTS = /*WEIGHTS*/null;
@@ -104,7 +110,7 @@ if (WEIGHTS) load(WEIGHTS);
 else if (typeof module !== 'undefined' && module.exports && !process.env.TAROKK_NO_MODEL) { // Node: read the trained file
   try { load(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'learn', 'weights.json'), 'utf8'))); } catch (e) { /* no model yet */ }
 }
-const api = { N_IN, L, CI, baseInputs, inputVector, load, scores, pick, ready: () => !!NET };
+const api = { N_IN, L, CI, baseInputs, inputVector, load, scores, pick, ready: () => !!NET, setMargin: v => { MARGIN = v; } };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.TarokkModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
