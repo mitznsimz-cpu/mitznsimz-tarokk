@@ -38,7 +38,7 @@ python3 learn/train.py --data learn/data --out learn/weights.json --epochs 6
 
 # 3. check it: the test hands must all pass, and Pro with the model must beat Pro without it
 node puzzles.js
-sh learn/compare.sh 100 10              # positive "new − old" = the model helps; takes a while
+sh learn/bigcompare.sh 8 40             # uses 8 cores, about 30-40 minutes; read the "ALL:" line
 
 # 4. build the game with the new model and publish it
 node build.js
@@ -59,6 +59,12 @@ about −0.24 gold per player per hand over 930 hands, within chance but not a g
 thinking about five times slower. So the game ships without a model for now, and Pro plays exactly as
 before. The scale is the main thing to try next: ten times more practice hands, then rounds of
 self-improvement (below). Only a model that passes `puzzles.js` and wins `compare.sh` goes live.
+
+**Update (16 Dec 2026):** a model trained on Pete's Mac in comparison mode (1,000,000 hands, 9.8 million
+comparisons) picks the best card 75.7% of the time against 72.6% for the rules. Used inside every imagined
+play-out it made Pro about six times slower, which cost more than it gained. It is now used as a second opinion
+on each real decision instead (no slowdown; `FLAGS.modelWeight`, default 4). Short tests here were too noisy
+to call (−0.23 and +0.49 gold per hand on two halves), so `bigcompare.sh` exists to settle it on a Mac's cores.
 
 ## Going further: rounds of self-improvement
 

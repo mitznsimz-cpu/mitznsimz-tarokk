@@ -10,7 +10,7 @@ const tot = { old: 0, new: 0 }; let hands = 0;
 const sq = { old: 0, new: 0 };
 for (let s = 0; s < matches; s++) {
   const who = s % 2 ? ['old', 'new', 'old', 'new'] : ['new', 'old', 'new', 'old'];
-  const m = E.newMatch({ seed: seed0 + (s >> 1), levels: [lvl, lvl, lvl, lvl], startCoins: 1e6 }); // same deals both ways round
+  const m = E.newMatch({ seed: seed0 + (s >> 1), levels: [lvl, lvl, lvl, lvl], startCoins: 1e6, xxiDouble: !process.env.NO_DOUBLE }); // NO_DOUBLE: steadier results // same deals both ways round
   while (m.handNo <= per) {
     const pd = E.pending(m);
     if (pd.type === 'end') { if (m.hand.result.kind === 'played') hands++; if (m.handNo === per) break; E.act(m, -1, { type: 'next' }); continue; }

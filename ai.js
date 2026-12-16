@@ -12,6 +12,10 @@ const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.
 // the learned card-play model (model.js), used in the search's imagined play-outs when it has weights
 const MODEL = (typeof module !== 'undefined' && module.exports) ? require('./model.js') : root.TarokkModel;
 const useModel = () => !!(MODEL && MODEL.ready() && !FLAGS.noModel);
+// How the model helps: as a second opinion on each real decision (default), or by playing every card in the
+// imagined play-outs (FLAGS.modelRollouts: sharper, but about six times slower per imagined deal).
+const modelInRollouts = () => useModel() && FLAGS.modelRollouts;
+const MODEL_WEIGHT = () => (FLAGS.modelWeight != null ? +FLAGS.modelWeight : 4);
 const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
 // Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
@@ -593,7 +597,7 @@ function rollout(sim) {
     const q = sim.hand.play.turn;
     const legal = E.legalPlays(sim.hand, q);
     const rule = heuristicPlay(sim, q, legal, false);
-    E.act(sim, q, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, q, legal, rule) : rule });
+    E.act(sim, q, { type: 'play', card: modelInRollouts() ? MODEL.pick(sim.hand, q, legal, rule) : rule });
   }
 }
 function evalFor(sim, p) {
@@ -617,6 +621,11 @@ function proPlay(m, p, legal, budget, ms) {
     if (!w) break;
     const base = buildSim(m, p, w);
     const baseJSON = JSON.stringify(base.hand);
+    // the model's second opinion, on this guessed deal (it needs every hand, so it is asked per deal)
+    if (useModel() && !FLAGS.modelRollouts && legal.length > 1) {
+      const sc = MODEL.scores(base.hand, p, legal), wgt = MODEL_WEIGHT();
+      legal.forEach((c, k) => { total[k] += wgt * sc[k]; });
+    }
     legal.forEach((c, k) => {
       const sim = Object.assign({}, base, { rs: { s: base.rs.s }, scores: [0, 0, 0, 0], hand: JSON.parse(baseJSON) });
       if (!FLAGS.noOmni) sim.hand.omni = true;
@@ -715,7 +724,7 @@ function finishHand(sim) {
       if (pd.type === 'play') {
         sim.hand.omni = true;
         const rule = heuristicPlay(sim, pd.player, pd.legal, true);
-        E.act(sim, pd.player, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, pd.player, pd.legal, rule) : rule });
+        E.act(sim, pd.player, { type: 'play', card: modelInRollouts() ? MODEL.pick(sim.hand, pd.player, pd.legal, rule) : rule });
       }
       else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
