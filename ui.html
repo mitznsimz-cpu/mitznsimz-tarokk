@@ -974,8 +974,51 @@ function doAct(p, a, fromRect) {
   }
   save();
 }
+// ---------- Pro thinks in a background worker ----------
+// The worker is built from this page's own engine and AI scripts (no other file), so Pro can try many
+// more deals for about a second without freezing the screen. Without workers, Pro thinks on the page.
+const THINK = { worker: undefined, seq: 0, wait: null };
+function thinkWorker() {
+  if (THINK.worker !== undefined) return THINK.worker;
+  THINK.worker = null;
+  try {
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined') return null;
+    const src = [...document.scripts].map(x => x.textContent);
+    const eng = src.find(t => t.includes('root.TarokkEngine = api')), ai = src.find(t => t.includes('root.TarokkAI = api'));
+    if (!eng || !ai) return null;
+    const code = 'self.window = self;\n' + eng + '\n' + ai + '\n' +
+      'self.onmessage = e => { const d = e.data; let a = null, err = null;' +
+      ' try { a = self.TarokkAI.choose(d.m, d.level, { ms: d.ms }); } catch (x) { err = String((x && x.message) || x); }' +
+      ' self.postMessage({ id: d.id, a, rs: d.m.rs, err }); };';
+    const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    w.onmessage = e => { const r = e.data, t = THINK.wait; if (t && t.id === r.id) { THINK.wait = null; t.done(r); } };
+    w.onerror = () => { THINK.worker = null; const t = THINK.wait; THINK.wait = null; if (t) t.done(null); };
+    THINK.worker = w;
+  } catch (e) { THINK.worker = null; }
+  return THINK.worker;
+}
+const stateKey = () => `${M.seed}:${M.handNo}:${M.hand.phase}:${M.hand.play ? M.hand.play.trickNo + '.' + M.hand.play.trick.length : ''}:${ui.tut ? 't' : ''}`;
+function thinkAndPlay(p, wait) {
+  const w = thinkWorker();
+  if (!w) return false;
+  const id = ++THINK.seq, key = stateKey(), t0 = performance.now();
+  const ms = Math.round(Math.min(1000, Math.max(350, wait * 1.4)));
+  THINK.wait = { id, key, done: r => {
+    if (stateKey() !== key) return; // the game moved on (new game, tutorial…): drop the answer
+    if (!r || r.err || !r.a) { THINK.worker = null; schedule(); return; } // fall back to thinking on the page
+    ui.timer = setTimeout(() => {
+      if (stateKey() !== key) return;
+      M.rs = r.rs; // the same random stream the page would have used
+      try { doAct(p, r.a); } catch (e) { console.error(e); ui.err = 'AI error: ' + e.message; }
+      render(); schedule();
+    }, Math.max(0, wait - (performance.now() - t0)));
+  } };
+  w.postMessage({ id, m: M, level: 'pro', ms });
+  return true;
+}
 function schedule() {
   clearTimeout(ui.timer);
+  if (THINK.wait) { if (THINK.wait.key === stateKey() && !ui.fx) return; THINK.wait = null; }
   if (ui.fx || ui.modal === 'welcome') return;
   if (ui.dealtHand !== M.handNo && M.hand.phase === 'bidding' && M.hand.bid.actions.length === 0) { runDeal(); return; }
   if (ui.pendingTalon) { const g = ui.pendingTalon; ui.pendingTalon = null; runTalon(g); return; }
@@ -998,6 +1041,7 @@ function schedule() {
   }
   if (pd.player === 0) return;
   const d = pd.type === 'discard' ? 300 : pd.type === 'play' ? 700 : 850;
+  if (pd.type === 'play' && M.levels[pd.player] === 'pro' && thinkAndPlay(pd.player, delay(d))) return;
   ui.timer = setTimeout(() => {
     try { doAct(pd.player, AI.choose(M, M.levels[pd.player])); } catch (e) { console.error(e); ui.err = 'AI error: ' + e.message; }
     render(); schedule();

@@ -313,6 +313,16 @@ function heuristicPlay(m, p, legal, track) {
   const ev = track && !omni ? partnerEvidence(h, p) : null;
   const rel_ = q => (omni ? (h.side[q] === h.side[p] ? 'ally' : 'enemy') : track && !FLAGS.noInfer ? relationInfer(h, p, q, ev) : relation(h, p, q));
   const enemyUlti = !!h.items[(S === 'D' ? 'O' : 'D') + ':ultimo'] && !hand.includes('T1');
+  // What each side has announced decides what to play for (Pete, Dec 2026): pagát ultimó, trull, four
+  // kings, double game or volát, and the XXI catch, for the side that announced it and against it.
+  const OS = S === 'D' ? 'O' : 'D', goal = FLAGS.noGoals ? {} : {
+    ulti: !!h.items[S + ':ultimo'], antiUlti: enemyUlti,
+    trull: !!h.items[S + ':trull'], antiTrull: !!h.items[OS + ':trull'],
+    kings: !!h.items[S + ':kings4'], antiKings: !!h.items[OS + ':kings4'],
+    big: !!(h.items[S + ':double'] || h.items[S + ':volat']),
+    antiBig: !!(h.items[OS + ':double'] || h.items[OS + ':volat']), antiVolat: !!h.items[OS + ':volat'],
+    xxi: !!h.items[S + ':xxi'], antiXxi: !!h.items[OS + ':xxi'],
+  };
   const after = [];
   for (let i = tr.length + 1; i < 4; i++) after.push((p + i - tr.length) % 4);
   const afterOutOfTrumps = !!track && after.length > 0 && after.every(q => vd[q].T);
@@ -321,7 +331,7 @@ function heuristicPlay(m, p, legal, track) {
   if (!tr.length) { // leading
     const ts = legal.filter(isT);
     const ulti = h.items[S + ':ultimo'];
-    if (track && enemyUlti && FLAGS.hunt) { // keep tarokks for the last trick: lead suits instead
+    if ((goal.antiUlti || (track && enemyUlti && FLAGS.hunt)) && !goal.big) { // keep tarokks for the last trick: lead suits instead
       const plain = legal.filter(c => !isT(c));
       if (plain.length) return FLAGS.huntLow ? lowest(plain, []) : (plain.find(isKing) || lowest(plain, []));
     }
@@ -330,6 +340,19 @@ function heuristicPlay(m, p, legal, track) {
       if (top.length) return top.sort((a, b) => tv(a) - tv(b))[0];
       return lowest(ts, ['T1', 'T22', 'T21']);
     }
+    // double game or volát: draw the defenders' tarokks with the top ones, then cash kings
+    if (goal.big && ts.length) {
+      const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
+      if (top.length) return top.sort((a, b) => tv(b) - tv(a))[0];
+    }
+    // against trull: lead high tarokks so the pagát and the XXI have to come out under them
+    if (goal.antiTrull && ts.length && !goal.antiUlti) {
+      const high = ts.filter(c => c !== 'T1' && c !== 'T21' && (c !== 'T22' || !unseen.includes(21)) && tv(c) >= 15);
+      if (high.length) return high.sort((a, b) => tv(b) - tv(a))[0];
+    }
+    // our XXI catch: the skíz's partner leads tarokks to force the XXI out
+    if (goal.xxi && !hand.includes('T22') && unseen.includes(21) && ts.some(c => c !== 'T1' && c !== 'T21'))
+      return lowest(ts, ['T1', 'T21']);
     // a partner (or I) declared 8 or 9 tarokks: draw the others' tarokks for them
     const longAlly = [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || rel_(q) === 'ally'));
     if (!FLAGS.noLongLead && longAlly && ts.length && unseen.some(v => v !== 1)) {
@@ -337,14 +360,14 @@ function heuristicPlay(m, p, legal, track) {
       return top.length ? top.sort((a, b) => tv(a) - tv(b))[0] : lowest(ts, keep.concat(['T22']));
     }
     // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
-    if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= 3) {
+    if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
       const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
       if (low.length) return lowest(low, []);
     }
     let kings = legal.filter(isKing);
     if (track) kings = kings.filter(c => others.every(q => rel_(q) === 'ally' || !vd[q][c[0]] || vd[q].T));
     else kings = kings.filter(c => suitPlayed(h, c[0]) === 0);
-    if (kings.length && pl.trickNo <= (track ? 7 : 5)) return kings[0];
+    if (kings.length && (pl.trickNo <= (track ? 7 : 5) || goal.kings)) return kings[0];
     if (ts.length) {
       const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
       if (S === 'D' && top.length && nT >= 3) return top.sort((a, b) => tv(a) - tv(b))[0];
@@ -375,10 +398,16 @@ function heuristicPlay(m, p, legal, track) {
     if (cheap.length) return cheap[0];
   }
   const topTrump = c => isT(c) && (tv(c) > topUnseen || afterOutOfTrumps);
+  // against a double game or volát every trick counts: take it with the cheapest card that wins
+  if ((goal.antiVolat || (goal.antiBig && pts >= 2)) && winners.length && rel !== 'ally') {
+    const cheap = winners.filter(c => c !== 'T1' || winners.length === 1).sort((a, b) => str(a) - str(b));
+    const sure = cheap.filter(c => isLast || topTrump(c));
+    return (sure.length ? sure : cheap)[0];
+  }
   // protect the XXI: while the skíz is out, cash it whenever nobody after me can hold the skíz
   if (!FLAGS.noCash21 && legal.includes('T21') && skizOut && beats('T21', cur.c, led)) {
     const noSkizAfter = isLast || after.every(q => rel_(q) === 'ally' || (track && vd[q].T));
-    if (noSkizAfter && (nT <= 3 || pts >= 5)) return 'T21';
+    if (noSkizAfter && (nT <= 3 || pts >= 5 || goal.antiXxi || goal.trull)) return 'T21';
   }
 
   if (rel === 'ally') {
@@ -532,13 +561,17 @@ function evalFor(sim, p) {
   const mine = sim.hand.side[p];
   return (mine === 'D' ? r.net : -r.net) * 6 + (mine === 'D' ? r.ptsD : r.ptsO) * 0.15;
 }
-function proPlay(m, p, legal, budget) {
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+// ms: think for about this long (in the game's background worker), trying many more deals
+function proPlay(m, p, legal, budget, ms) {
   const deep = FLAGS.deep && !budget ? 3 : 1; // the benchmark opponent thinks three times as long
   const n = Math.max(budget ? 6 : 10, Math.min(budget ? 14 : 36 * deep, Math.ceil((budget || 260 * deep) / legal.length)));
+  const nMax = ms ? Math.max(n, 400) : n, deadline = ms ? now() + ms : 0;
   const cons = FLAGS.noCons ? null : handConstraints(m.hand, p);
   const total = legal.map(() => 0);
   let used = 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < nMax; i++) {
+    if (deadline && i >= n && now() > deadline) break;
     const w = cons ? sampleWorldFit(m, p, cons) : sampleWorld(m, p);
     if (!w) break;
     const base = buildSim(m, p, w);
@@ -563,19 +596,19 @@ function proPlay(m, p, legal, budget) {
   return legal[best];
 }
 
-function play(m, p, level) {
+function play(m, p, level, opts) {
   const legal = E.legalPlays(m.hand, p);
   if (legal.length === 1) return legal[0];
   switch (level) {
     case 'novice': return rnd(m) < 0.45 ? pick(m, legal) : heuristicPlay(m, p, legal, false);
     case 'seasoned': // defenders look a few deals ahead; the declarer's side plays by card-counting rules of thumb
       return m.hand.side[p] === 'O' && !FLAGS.noLook ? proPlay(m, p, legal, 90) : heuristicPlay(m, p, legal, true);
-    case 'pro': return proPlay(m, p, legal);
+    case 'pro': return proPlay(m, p, legal, 0, opts && opts.ms);
     default: return heuristicPlay(m, p, legal, false);
   }
 }
 
-function choose(m, level) {
+function choose(m, level, opts) {
   const pd = E.pending(m);
   const p = pd.player;
   level = level || (m.levels && m.levels[p]) || 'intermediate';
@@ -585,7 +618,7 @@ function choose(m, level) {
     case 'annul': return { type: 'annul', yes: annul(m, p) };
     case 'call': return { type: 'call', card: call(m, p) };
     case 'announce': return announce(m, p, level);
-    case 'play': return { type: 'play', card: play(m, p, level) };
+    case 'play': return { type: 'play', card: play(m, p, level, opts) };
     default: return null;
   }
 }

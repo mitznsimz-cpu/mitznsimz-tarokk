@@ -15,7 +15,7 @@ const POLICY = hashes => [
   "media-src 'none'",
   "manifest-src 'none'",
   "frame-src 'none'",
-  "worker-src 'none'",
+  "worker-src blob:", // only workers the page builds from its own scripts (Pro's thinking)
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
