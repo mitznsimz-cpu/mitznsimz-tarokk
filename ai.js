@@ -13,7 +13,7 @@ const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
 // Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
 // less strength than before (+0.37 gold per player per hand); moving the kontra threshold made no difference.
-const TUNE = { bid: 2, kontra: 0 };
+const TUNE = { bid: 2, kontra: 0, kingTrick: 0, declTrump: 0 };
 const FLAGS = (typeof process !== 'undefined' && process.env && process.env.TAROKK_AI) ? Object.fromEntries(process.env.TAROKK_AI.split(',').map(k => k.includes('=') ? [k.split('=')[0], +k.split('=')[1]] : [k, true])) : {};
 
 function strength(hand) {
@@ -375,11 +375,11 @@ function heuristicPlay(m, p, legal, track) {
     let kings = legal.filter(isKing);
     if (track) kings = kings.filter(c => others.every(q => rel_(q) === 'ally' || !vd[q][c[0]] || vd[q].T));
     else kings = kings.filter(c => suitPlayed(h, c[0]) === 0);
-    if (kings.length && (pl.trickNo <= (track ? 7 : 5) || goal.kings)) return kings[0];
+    if (kings.length && (pl.trickNo <= (track ? 7 : 5) + TUNE.kingTrick || goal.kings)) return kings[0];
     if (ts.length) {
       const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
       if (S === 'D' && top.length && nT >= 3) return top.sort((a, b) => tv(a) - tv(b))[0];
-      if (S === 'D' && nT >= 5) return lowest(ts, keep.concat(['T22']));
+      if (S === 'D' && nT >= 5 + TUNE.declTrump) return lowest(ts, keep.concat(['T22']));
     }
     let suits = legal.filter(c => !isT(c));
     if (track && suits.length) { // prefer a suit an ally is void in (they can trump it)
@@ -709,7 +709,7 @@ function finishHand(sim) {
       const pd = E.pending(sim);
       if (pd.type === 'end' || pd.type === 'over') break;
       if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: heuristicPlay(sim, pd.player, pd.legal, true) }); }
-      else E.act(sim, pd.player, choose(sim, 'intermediate'));
+      else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
   } catch (e) { return null; }
   return sim.hand.result ? sim.hand.result.deltas : [0, 0, 0, 0];
@@ -733,6 +733,29 @@ function announceCandidates(m, p, base) {
   }
   const seen = new Set();
   return out.filter(a => { const j = JSON.stringify([a.declare, a.bonuses.slice().sort(), a.kontras.slice().sort()]); if (seen.has(j) || E.validateAnnounce(h, p, a)) return false; seen.add(j); return true; }).slice(0, 9);
+}
+// Discards to compare with the rule-of-thumb set: clearing a short suit (to trump it later), banking
+// the most points (the declarer's discards count for the declarer's side), and single swaps.
+function discardCandidates(m, p, base) {
+  const h = m.hand, need = h.exch.need[p], hand = h.hands[p];
+  const legal = hand.filter(c => !E.discardForbidden(h, p, c));
+  const plain = legal.filter(c => !isT(c));
+  const fill = set => { const out = set.slice(0, need); for (const c of base) if (out.length < need && !out.includes(c)) out.push(c); for (const c of legal) if (out.length < need && !out.includes(c)) out.push(c); return out; };
+  const sets = [base];
+  for (const su of SUITS) {
+    const cards = plain.filter(c => c[0] === su);
+    if (cards.length && cards.length <= need && !hand.some(c => c === su + 'K')) sets.push(fill(cards));
+  }
+  if (p === h.declarer) sets.push(fill(plain.slice().sort((a, b) => points(b) - points(a))));
+  const spare = plain.filter(c => !base.includes(c));
+  for (let i = 0; i < 6 && spare.length; i++) {
+    const k = Math.floor(rnd(m) * base.length), c = spare[Math.floor(rnd(m) * spare.length)];
+    sets.push(base.map((x, j) => (j === k ? c : x)));
+  }
+  const seen = new Set();
+  return sets.filter(x => x.length === need && new Set(x).size === need && x.every(c => legal.includes(c)))
+    .filter(x => { const j = x.slice().sort().join(); if (seen.has(j)) return false; seen.add(j); return true; })
+    .slice(0, 8).map(cards => ({ type: 'discard', cards }));
 }
 // Try each choice on the same sampled deals; move away from the rule-of-thumb choice (first) only
 // when another does clearly better on average.
@@ -776,9 +799,18 @@ function choose(m, level, opts) {
         .filter(x => !(x.type === base.type && x.level === base.level)));
       return searchChoice(m, p, cands, opts);
     }
-    case 'discard': return { type: 'discard', cards: discard(m, p, level) };
+    case 'discard': {
+      const base = { type: 'discard', cards: discard(m, p, level) };
+      if (level !== 'pro' || !opts || FLAGS.noSearchDiscard) return base;
+      return searchChoice(m, p, discardCandidates(m, p, base.cards), opts);
+    }
     case 'annul': return { type: 'annul', yes: annul(m, p) };
-    case 'call': return { type: 'call', card: call(m, p) };
+    case 'call': {
+      const base = { type: 'call', card: call(m, p) };
+      if (level !== 'pro' || !opts || FLAGS.noSearchCall) return base;
+      const cands = [base].concat(E.callOptions(m.hand).filter(o => o.card !== base.card).map(o => ({ type: 'call', card: o.card })));
+      return searchChoice(m, p, cands, opts);
+    }
     case 'announce': {
       const base = announce(m, p, level);
       if (level !== 'pro' || !opts || FLAGS.noSearchAnn) return base;
