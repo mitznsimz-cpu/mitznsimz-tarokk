@@ -660,6 +660,11 @@ function proPlay(m, p, legal, budget, ms) {
   const h = m.hand;
   if (!FLAGS.noLongLead && !h.play.trick.length && [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || relation(h, p, q) === 'ally')))
     legal.forEach((c, k) => { if (isT(c) && c !== 'T1') total[k] += used * 3; });
+  // ...and the other way round: against a side that declared 8 or 9 tarokks, leading a tarokk only
+  // draws the defenders' own trumps and helps them towards a volát (John McLeod, Dec 2026).
+  else if (!FLAGS.noLongLead && !h.play.trick.length && legal.some(c => !isT(c)) &&
+      [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
+    legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
   let best = 0;
   for (let k = 1; k < legal.length; k++) if (total[k] > total[best]) best = k;
   if (FLAGS.debugPro) console.log('proPlay', p, used, legal.map((c, k) => c + ' ' + (total[k] / used).toFixed(2)).join('  '));
@@ -805,6 +810,10 @@ function announceCandidates(m, p, base) {
       if (t === 'game' && !honours && nT <= 6) continue;
       if (t === 'trull' && !honours) continue;
     }
+    // The declarer's partner rekontra-ing the game on a below-average hand: measured neutral with real
+    // play, and a strong player calls it unjustified (John McLeod, Dec 2026), so it's left to strong hands.
+    if (!FLAGS.noKontraGuard && k.level === 2 && h.items[k.key].type === 'game' && p !== h.declarer &&
+        !base.kontras.includes(k.key) && strength(hand) < 10) continue;
     const has = base.kontras.includes(k.key);
     if (has && mand.kontras.includes(k.key)) continue;
     out.push(Object.assign({}, base, { kontras: has ? base.kontras.filter(x => x !== k.key) : base.kontras.concat([k.key]) }));
