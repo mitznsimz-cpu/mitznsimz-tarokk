@@ -66,6 +66,10 @@ play-out it made Pro about six times slower, which cost more than it gained. It 
 on each real decision instead (no slowdown; `FLAGS.modelWeight`, default 4). Short tests here were too noisy
 to call (−0.23 and +0.49 gold per hand on two halves), so `bigcompare.sh` exists to settle it on a Mac's cores.
 
+**Published (16 Dec 2026):** Pete's `bigcompare.sh` run on his Mac: Pro with the model beat Pro without it by
+**+0.36 gold per player per hand over 2,990 hands (give or take 0.29)**, ahead in 7 of 8 runs. The model is
+now in the game (`learn/weights.json`), as a second opinion on each of Pro's card decisions.
+
 ## Going further: rounds of self-improvement
 
 Once a model exists, the practice games can be played by the model itself (with some random tries), and a

@@ -59,6 +59,12 @@ Run `node test.js && node build.js && node test-security.js` after any change.
 - Tuning: when to stop leading kings and how many tarokks the declarer needs to lead them made no difference within ±2 and ±1 (`TUNE.kingTrick`, `TUNE.declTrump`), so they stay as they were.
 - Report codes: Log → "Copy a report code for this hand" copies the hand's starting position and every move since (compressed, about 1 KB). `node report.js <code>` replays it move by move; `--at N` prints the position before move N, ready to turn into a test hand. Codes go through the same checks as saved games.
 
+## Learned model (December 2026)
+Pro's card play takes a second opinion from a small trained model (`model.js`, weights in `learn/weights.json`,
+about 190 KB). It was trained on Pete's Mac from 1,000,000 self-play hands in comparison mode (each of 3 moments
+per hand played out once for every legal card) and beat Pro without it by +0.36 gold per player per hand over
+2,990 hands. See `LEARNING.md` to retrain it.
+
 ## Security (December 2026)
 All the Mitz & Simz apps share one address (`mitznsimz-cpu.github.io`), so they share browser storage, and a fault in one could reach the others.
 - **Own storage keys:** Tarokk uses only `tarokk_state` and `tarokk_stats`. On first run it moves its old `msTarokk.v1` / `msTarokk.stats` data across, then deletes only those two keys. It never touches any other key, least of all the Encounter Tracker's.
