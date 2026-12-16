@@ -3,8 +3,13 @@ const fs = require('fs');
 let html = fs.readFileSync(__dirname + '/ui.html', 'utf8');
 const eng = fs.readFileSync(__dirname + '/engine.js', 'utf8'), ai = fs.readFileSync(__dirname + '/ai.js', 'utf8');
 const store = fs.readFileSync(__dirname + '/store.js', 'utf8');
+// the learned card-play model, with its trained weights if there are any (learn/weights.json)
+const wFile = __dirname + '/learn/weights.json';
+const weights = fs.existsSync(wFile) ? fs.readFileSync(wFile, 'utf8').trim() : 'null';
+const model = fs.readFileSync(__dirname + '/model.js', 'utf8').replace('/*WEIGHTS*/null', () => weights);
 html = html.replace('<script>/*ENGINE*/</script>', () => '<script>\n' + eng + '\n</script>').replace('<script>/*AI*/</script>', () => '<script>\n' + ai + '\n</script>')
-  .replace('<script>/*STORE*/</script>', () => '<script>\n' + store + '\n</script>');
+  .replace('<script>/*STORE*/</script>', () => '<script>\n' + store + '\n</script>')
+  .replace('<script>/*MODEL*/</script>', () => '<script>\n' + model + '\n</script>');
 // Icons (same family as the other Mitz & Simz games): tab icons are inlined so the single file works offline;
 // the home-screen icon is the icon-180.png file served next to index.html on GitHub Pages.
 const icoSvg = fs.readFileSync(__dirname + '/icon.svg', 'utf8').trim();

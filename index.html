@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-S/TAUlAGnmV886POdeap9UeIL+07JCr4AUiTHI6QHGA=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-CjL40dPQJgvguotyeI24MZwIyn42yOyPc8BLiB7c2ug='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-yWK41ZJvD5Em2cA+410rNF/Rb7mIwsXOv8jiciQEUng=' 'sha256-1K85idRO4FGZx8T2hdQfmMV+p5RgMy67p0eb225xmo4=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-tbXt9BLfJhZglO1Rj+simUP17orXfzK6HPflTREQG64='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -1122,6 +1122,119 @@ else root.TarokkEngine = api;
 
 </script>
 <script>
+/* Mitz & Simz Tarokk — the learned card-play model.
+   A small neural network (an MLP) that scores a card in a position, trained on self-play (see LEARNING.md).
+   It is used by the Pro search's imagined play-outs, where every hand is known, so its inputs include all
+   four hands. Inputs are mostly 0/1 flags, so the first layer only adds up the rows of the flags that are on.
+   build.js replaces the WEIGHTS placeholder below with learn/weights.json; without weights the model is off.
+   Works in browser (window.TarokkModel) and Node (module.exports). */
+(function (root) {
+'use strict';
+const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : root.TarokkEngine;
+const { isT, tv, suitOf, points, beats } = E;
+
+const DECK = E.fullDeck();
+const CI = Object.fromEntries(DECK.map((c, i) => [c, i])); // card -> 0..41
+const SUIT_I = { T: 1, H: 2, D: 3, C: 4, S: 5 };
+const GOALS = ['ultimo', 'trull', 'kings4', 'double', 'volat', 'xxi'];
+// input layout
+const L = { hand: 0, others: 42, rel: 168, gone: 171, trick: 213, led: 255, win: 261, cand: 263, trickNo: 305, decl: 314,
+  goals: 315, pts: 327, pos: 329, alone: 330, level: 331, me: 335 };
+const N_IN = 336;
+
+// The flags that are on (and the values of the few that are fractions) for player p, before choosing a card.
+// Returns { on: [indices], val: {index: value} }; the candidate card's flag is added separately.
+function baseInputs(h, p) {
+  const on = [], val = {};
+  for (const c of h.hands[p]) on.push(L.hand + CI[c]);
+  for (let k = 1; k <= 3; k++) {
+    const q = (p + k) % 4;
+    for (const c of h.hands[q]) on.push(L.others + (k - 1) * 42 + CI[c]);
+    if (h.side[q] === h.side[p]) on.push(L.rel + k - 1);
+  }
+  const pl = h.play;
+  let ptsMe = 0, ptsThem = 0;
+  for (const t of pl.tricks) {
+    let s = 0;
+    for (const x of t.cards) { on.push(L.gone + CI[x.c]); s += points(x.c); }
+    if (h.side[t.winner] === h.side[p]) ptsMe += s; else ptsThem += s;
+  }
+  const tr = pl.trick;
+  for (const x of tr) on.push(L.trick + CI[x.c]);
+  on.push(L.led + (tr.length ? SUIT_I[suitOf(tr[0].c)] : 0));
+  if (tr.length) {
+    const led = suitOf(tr[0].c);
+    let wi = 0;
+    for (let i = 1; i < tr.length; i++) if (beats(tr[i].c, tr[wi].c, led)) wi = i;
+    on.push(L.win + (h.side[tr[wi].p] === h.side[p] ? 0 : 1));
+  }
+  on.push(L.trickNo + Math.min(8, pl.trickNo - 1));
+  if (h.side[p] === 'D') on.push(L.decl);
+  const S = h.side[p], O = S === 'D' ? 'O' : 'D';
+  GOALS.forEach((g, i) => {
+    if (h.items[S + ':' + g]) on.push(L.goals + i);
+    if (h.items[O + ':' + g]) on.push(L.goals + 6 + i);
+  });
+  if (h.alone) on.push(L.alone);
+  if (h.level >= 1 && h.level <= 4) on.push(L.level + h.level - 1); // what was bid: three, two, one or solo
+  if (p === h.declarer) on.push(L.me);
+  val[L.pts] = ptsMe / 94; val[L.pts + 1] = ptsThem / 94; val[L.pos] = tr.length / 3;
+  return { on, val };
+}
+function inputVector(h, p, card) {
+  const x = new Float32Array(N_IN);
+  const b = baseInputs(h, p);
+  for (const i of b.on) x[i] = 1;
+  for (const i in b.val) x[i] = b.val[i];
+  x[L.cand + CI[card]] = 1;
+  return x;
+}
+
+// ---------- the network ----------
+let NET = null;
+function load(w) {
+  if (!w || w.nIn !== N_IN) { NET = null; return false; }
+  const dec = s => { const b = typeof atob === 'function' ? Uint8Array.from(atob(s), ch => ch.charCodeAt(0)) : new Uint8Array(Buffer.from(s, 'base64')); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
+  NET = { sizes: w.sizes, W: w.W.map(dec), B: w.B.map(dec) };
+  return true;
+}
+// Score each legal card for player p: higher = better for p's side (predicted share of the 94 card points).
+function scores(h, p, legal) {
+  const [nIn, n1, n2] = NET.sizes;
+  const W1 = NET.W[0], B1 = NET.B[0], W2 = NET.W[1], B2 = NET.B[1], W3 = NET.W[2], B3 = NET.B[2];
+  const b = baseInputs(h, p);
+  const base = new Float32Array(B1);
+  for (const i of b.on) for (let j = 0, r = i * n1; j < n1; j++) base[j] += W1[r + j];
+  for (const i in b.val) { const v = b.val[i]; if (v) for (let j = 0, r = i * n1; j < n1; j++) base[j] += v * W1[r + j]; }
+  const h1 = new Float32Array(n1), h2 = new Float32Array(n2);
+  return legal.map(c => {
+    const r = (L.cand + CI[c]) * n1;
+    for (let j = 0; j < n1; j++) { const v = base[j] + W1[r + j]; h1[j] = v > 0 ? v : 0; }
+    for (let k = 0; k < n2; k++) { let s = B2[k]; for (let j = 0; j < n1; j++) s += h1[j] * W2[j * n2 + k]; h2[k] = s > 0 ? s : 0; }
+    let out = B3[0]; for (let k = 0; k < n2; k++) out += h2[k] * W3[k];
+    return out;
+  });
+}
+function pick(h, p, legal) {
+  if (!NET || legal.length === 1) return legal[0];
+  const s = scores(h, p, legal);
+  let best = 0;
+  for (let i = 1; i < s.length; i++) if (s[i] > s[best]) best = i;
+  return legal[best];
+}
+
+const WEIGHTS = null;
+if (WEIGHTS) load(WEIGHTS);
+else if (typeof module !== 'undefined' && module.exports && !process.env.TAROKK_NO_MODEL) { // Node: read the trained file
+  try { load(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'learn', 'weights.json'), 'utf8'))); } catch (e) { /* no model yet */ }
+}
+const api = { N_IN, L, CI, baseInputs, inputVector, load, scores, pick, ready: () => !!NET };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.TarokkModel = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Mitz & Simz Tarokk — AI players.
    Levels: novice, intermediate, seasoned, pro.
    - novice:       rough hand judgement, often plays a random legal card, forgets most announcements
@@ -1133,6 +1246,9 @@ else root.TarokkEngine = api;
 (function (root) {
 'use strict';
 const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : root.TarokkEngine;
+// the learned card-play model (model.js), used in the search's imagined play-outs when it has weights
+const MODEL = (typeof module !== 'undefined' && module.exports) ? require('./model.js') : root.TarokkModel;
+const useModel = () => !!(MODEL && MODEL.ready() && !FLAGS.noModel);
 const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
 // Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
@@ -1713,7 +1829,7 @@ function rollout(sim) {
   while (sim.hand.phase === 'play' && guard++ < 60) {
     const q = sim.hand.play.turn;
     const legal = E.legalPlays(sim.hand, q);
-    E.act(sim, q, { type: 'play', card: heuristicPlay(sim, q, legal, false) });
+    E.act(sim, q, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, q, legal) : heuristicPlay(sim, q, legal, false) });
   }
 }
 function evalFor(sim, p) {
@@ -1832,7 +1948,7 @@ function finishHand(sim) {
     for (let guard = 0; guard < 300; guard++) {
       const pd = E.pending(sim);
       if (pd.type === 'end' || pd.type === 'over') break;
-      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: heuristicPlay(sim, pd.player, pd.legal, true) }); }
+      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, pd.player, pd.legal) : heuristicPlay(sim, pd.player, pd.legal, true) }); }
       else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
   } catch (e) { return null; }
@@ -1951,7 +2067,7 @@ function recommend(m, level) {
   return choose(copy, level || 'seasoned');
 }
 
-const api = { choose, recommend, strength, relation, relationInfer, partnerEvidence, voids, LEVELS, sampleWorld, FLAGS };
+const api = { choose, recommend, strength, relation, relationInfer, partnerEvidence, voids, LEVELS, sampleWorld, FLAGS, heuristicPlay };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.TarokkAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2900,8 +3016,9 @@ function thinkWorker() {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined') return null;
     const src = [...document.scripts].map(x => x.textContent);
     const eng = src.find(t => t.includes('root.TarokkEngine = api')), ai = src.find(t => t.includes('root.TarokkAI = api'));
+    const model = src.find(t => t.includes('root.TarokkModel = api')) || '';
     if (!eng || !ai) return null;
-    const code = 'self.window = self;\n' + eng + '\n' + ai + '\n' +
+    const code = 'self.window = self;\n' + eng + '\n' + model + '\n' + ai + '\n' +
       'self.onmessage = e => { const d = e.data; let a = null, err = null;' +
       ' try { a = self.TarokkAI.choose(d.m, d.level, { ms: d.ms }); } catch (x) { err = String((x && x.message) || x); }' +
       ' self.postMessage({ id: d.id, a, rs: d.m.rs, err }); };';
