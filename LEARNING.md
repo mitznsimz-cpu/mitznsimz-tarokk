@@ -1,0 +1,80 @@
+# Training the learned card-play model
+
+The computer players can use a small trained model (`model.js`) to judge card play inside Pro's
+search. It learns from practice games: the computer plays itself many times, and the model learns which
+cards in which positions lead to winning, for the declarer's side and for the defenders.
+
+Everything here runs on your own computer. Nothing is sent anywhere.
+
+## What you need (once)
+
+On a Mac, in Terminal:
+
+```sh
+brew install node python      # or install Node.js from nodejs.org and Python 3 from python.org
+pip3 install numpy
+```
+
+(`node --version` should say 18 or newer.)
+
+## Run it
+
+From the Tarokk folder (your clone of `mitznsimz-tarokk`):
+
+```sh
+git pull
+
+# 1. practice games: uses every processor core; 500,000 hands takes roughly 5-15 minutes on a recent Mac
+node learn/gen.js --hands 500000 --out learn/data
+
+# 2. train the model on them (a few minutes per pass over the data)
+python3 learn/train.py --data learn/data --out learn/weights.json --epochs 6
+
+# 3. check it: the test hands must all pass, and Pro with the model must beat Pro without it
+node puzzles.js
+sh learn/compare.sh 100 10              # positive "new − old" = the model helps; takes a while
+
+# 4. build the game with the new model and publish it
+node build.js
+git add learn/weights.json index.html
+git commit -m "Retrained card-play model"
+git push
+```
+
+`learn/data` holds the practice games (several GB for 500,000 hands). It is not saved to GitHub; delete
+it whenever you like.
+
+## Where it stands (December 2026)
+
+A first model trained here on 60,000 practice hands (1.6 million positions) did **not** make Pro stronger:
+about −0.24 gold per player per hand over 930 hands, within chance but not a gain, and it made Pro's
+thinking about five times slower. So the game ships without a model for now, and Pro plays exactly as
+before. The scale is the main thing to try next: ten times more practice hands, then rounds of
+self-improvement (below). Only a model that passes `puzzles.js` and wins `compare.sh` goes live.
+
+## Going further: rounds of self-improvement
+
+Once a model exists, the practice games can be played by the model itself (with some random tries), and a
+new model trained on those. Each round can learn from a stronger player than the last:
+
+```sh
+node learn/gen.js --hands 500000 --out learn/data2 --policy model
+python3 learn/train.py --data learn/data2 --out learn/weights.json
+```
+
+Always measure each round (`puzzles.js` and `vs.js`) before publishing it. A new model only goes live if it
+is clearly stronger.
+
+## Useful options
+
+- `gen.js --branch 0.5`: in half the hands, at one moment the rest of the hand is also played out once for
+  every other card that could have been played (the same deal, each choice), so the model sees what each
+  choice leads to.
+- `gen.js --eps 0.08`: how often a random card is tried during practice.
+- `train.py --gold 0.6`: how much the model aims at the gold won (bonuses like the XXI catch and ultimó
+  count) against the share of the card points.
+- `train.py --hidden 96,48`: the model's size. Bigger can learn more but makes the game slower.
+- `TAROKK_AI=noModel`: run any script without the model.
+- The model is told the cards in all four hands, the cards played, the trick so far, which side each
+  player is on, what was bid (three, two, one or solo), who declared, what each side announced, and the
+  card points taken so far.

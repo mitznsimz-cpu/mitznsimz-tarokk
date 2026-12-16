@@ -264,6 +264,7 @@ button.pile{cursor:pointer;color:var(--gold2);text-decoration:underline dotted}
 window.TAROKK_ART = window.TAROKK_ART || {};
 </script>
 <script>/*ENGINE*/</script>
+<script>/*MODEL*/</script>
 <script>/*AI*/</script>
 <script>/*STORE*/</script>
 <script>/*ART*/</script>
@@ -1026,8 +1027,9 @@ function thinkWorker() {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined') return null;
     const src = [...document.scripts].map(x => x.textContent);
     const eng = src.find(t => t.includes('root.TarokkEngine = api')), ai = src.find(t => t.includes('root.TarokkAI = api'));
+    const model = src.find(t => t.includes('root.TarokkModel = api')) || '';
     if (!eng || !ai) return null;
-    const code = 'self.window = self;\n' + eng + '\n' + ai + '\n' +
+    const code = 'self.window = self;\n' + eng + '\n' + model + '\n' + ai + '\n' +
       'self.onmessage = e => { const d = e.data; let a = null, err = null;' +
       ' try { a = self.TarokkAI.choose(d.m, d.level, { ms: d.ms }); } catch (x) { err = String((x && x.message) || x); }' +
       ' self.postMessage({ id: d.id, a, rs: d.m.rs, err }); };';

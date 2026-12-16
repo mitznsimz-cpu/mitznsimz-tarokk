@@ -9,6 +9,9 @@
 (function (root) {
 'use strict';
 const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : root.TarokkEngine;
+// the learned card-play model (model.js), used in the search's imagined play-outs when it has weights
+const MODEL = (typeof module !== 'undefined' && module.exports) ? require('./model.js') : root.TarokkModel;
+const useModel = () => !!(MODEL && MODEL.ready() && !FLAGS.noModel);
 const { isT, tv, suitOf, isHonour, isKing, points, beats, SUITS } = E;
 const LEVELS = ['novice', 'intermediate', 'seasoned', 'pro'];
 // Thresholds found by self-play tuning (tune.sh), Dec 2026: Intermediate bids with about 2 points
@@ -589,7 +592,7 @@ function rollout(sim) {
   while (sim.hand.phase === 'play' && guard++ < 60) {
     const q = sim.hand.play.turn;
     const legal = E.legalPlays(sim.hand, q);
-    E.act(sim, q, { type: 'play', card: heuristicPlay(sim, q, legal, false) });
+    E.act(sim, q, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, q, legal) : heuristicPlay(sim, q, legal, false) });
   }
 }
 function evalFor(sim, p) {
@@ -708,7 +711,7 @@ function finishHand(sim) {
     for (let guard = 0; guard < 300; guard++) {
       const pd = E.pending(sim);
       if (pd.type === 'end' || pd.type === 'over') break;
-      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: heuristicPlay(sim, pd.player, pd.legal, true) }); }
+      if (pd.type === 'play') { sim.hand.omni = true; E.act(sim, pd.player, { type: 'play', card: useModel() ? MODEL.pick(sim.hand, pd.player, pd.legal) : heuristicPlay(sim, pd.player, pd.legal, true) }); }
       else E.act(sim, pd.player, choose(sim, FLAGS.simInter ? 'intermediate' : 'seasoned'));
     }
   } catch (e) { return null; }
@@ -827,7 +830,7 @@ function recommend(m, level) {
   return choose(copy, level || 'seasoned');
 }
 
-const api = { choose, recommend, strength, relation, relationInfer, partnerEvidence, voids, LEVELS, sampleWorld, FLAGS };
+const api = { choose, recommend, strength, relation, relationInfer, partnerEvidence, voids, LEVELS, sampleWorld, FLAGS, heuristicPlay };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.TarokkAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
