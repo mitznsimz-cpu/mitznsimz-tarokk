@@ -286,11 +286,22 @@ function highestPts(cards, avoid) {
 }
 
 // ---------- Card play: rule-of-thumb player (intermediate; seasoned adds card counting) ----------
+// In the Pro search's play-outs (h.omni) every player sees the sampled deal: real voids, real
+// partnerships and where the honours really are. Play-outs that see more judge each card better.
+function omniVoids(h) {
+  return [0, 1, 2, 3].map(q => {
+    const v = { T: !h.hands[q].some(isT) };
+    for (const s of SUITS) v[s] = !h.hands[q].some(c => !isT(c) && c[0] === s);
+    return v;
+  });
+}
 function heuristicPlay(m, p, legal, track) {
   const h = m.hand, pl = h.play;
   if (legal.length === 1) return legal[0];
   const hand = h.hands[p];
-  const unseen = unseenTarokks(h, p);
+  const omni = !!h.omni;
+  if (omni) track = true;
+  const unseen = omni ? [0, 1, 2, 3].filter(q => q !== p).flatMap(q => h.hands[q].filter(isT).map(tv)) : unseenTarokks(h, p);
   const topUnseen = unseen.length ? Math.max(...unseen) : 0;
   const skizOut = unseen.includes(22);
   const tr = pl.trick;
@@ -298,9 +309,9 @@ function heuristicPlay(m, p, legal, track) {
   const S = h.side[p];
   const keep = ['T1'];
   if (skizOut) keep.push('T21');
-  const vd = track ? voids(h) : null;
-  const ev = track ? partnerEvidence(h, p) : null;
-  const rel_ = q => (track && !FLAGS.noInfer ? relationInfer(h, p, q, ev) : relation(h, p, q));
+  const vd = omni ? omniVoids(h) : track ? voids(h) : null;
+  const ev = track && !omni ? partnerEvidence(h, p) : null;
+  const rel_ = q => (omni ? (h.side[q] === h.side[p] ? 'ally' : 'enemy') : track && !FLAGS.noInfer ? relationInfer(h, p, q, ev) : relation(h, p, q));
   const enemyUlti = !!h.items[(S === 'D' ? 'O' : 'D') + ':ultimo'] && !hand.includes('T1');
   const after = [];
   for (let i = tr.length + 1; i < 4; i++) after.push((p + i - tr.length) % 4);
@@ -522,7 +533,8 @@ function evalFor(sim, p) {
   return (mine === 'D' ? r.net : -r.net) * 6 + (mine === 'D' ? r.ptsD : r.ptsO) * 0.15;
 }
 function proPlay(m, p, legal, budget) {
-  const n = Math.max(budget ? 6 : 10, Math.min(budget ? 14 : 36, Math.ceil((budget || 260) / legal.length)));
+  const deep = FLAGS.deep && !budget ? 3 : 1; // the benchmark opponent thinks three times as long
+  const n = Math.max(budget ? 6 : 10, Math.min(budget ? 14 : 36 * deep, Math.ceil((budget || 260 * deep) / legal.length)));
   const cons = FLAGS.noCons ? null : handConstraints(m.hand, p);
   const total = legal.map(() => 0);
   let used = 0;
@@ -533,6 +545,7 @@ function proPlay(m, p, legal, budget) {
     const baseJSON = JSON.stringify(base.hand);
     legal.forEach((c, k) => {
       const sim = Object.assign({}, base, { rs: { s: base.rs.s }, scores: [0, 0, 0, 0], hand: JSON.parse(baseJSON) });
+      if (!FLAGS.noOmni) sim.hand.omni = true;
       E.act(sim, p, { type: 'play', card: c });
       rollout(sim);
       total[k] += evalFor(sim, p);
