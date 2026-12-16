@@ -1,8 +1,9 @@
 #!/bin/sh
 # Two trained models head to head: Pro with the new weights against Pro with the old ones, on every core.
 # Card play only, the same thinking time per card (100 ms), no doubled deals after a caught XXI.
-#   sh learn/bigcompare2.sh learn/weights.json learn/weights-new.json [processes] [matches each]
-OLD=$1; NEW=$2; P=${3:-8}; N=${4:-40}
+#   sh learn/bigcompare2.sh learn/weights.json learn/weights-new.json [processes] [matches each] [batch]
+# batch (default 1): use 2, 3... for a fresh set of deals to add to an earlier run
+OLD=$1; NEW=$2; P=${3:-8}; N=${4:-40}; B=${5:-1}
 N=$(( (N + 1) / 2 * 2 ))
 cd "$(dirname "$0")/.."
 [ -f "$OLD" ] && [ -f "$NEW" ] || { echo "usage: sh learn/bigcompare2.sh old.json new.json [processes] [matches]"; exit 1; }
@@ -22,7 +23,7 @@ echo "running $P comparisons of $N matches (10 hands each) side by side..."
 rm -f /tmp/tarokk-cmp-*.txt
 i=1
 while [ $i -le $P ]; do
-  THINK_MS=100 NO_DOUBLE=1 NEW_AI=/tmp/tarokk-ai-new.js node vs.js /tmp/tarokk-ai-old.js pro $N 10 $((30000 + i * 1000)) > /tmp/tarokk-cmp-$i.txt &
+  THINK_MS=100 NO_DOUBLE=1 NEW_AI=/tmp/tarokk-ai-new.js node vs.js /tmp/tarokk-ai-old.js pro $N 10 $((30000 * B + i * 1000)) > /tmp/tarokk-cmp-$i.txt &
   i=$((i + 1))
 done
 wait
