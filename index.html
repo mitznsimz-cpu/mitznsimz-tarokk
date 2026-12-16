@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-WlT922lLq68mxJPPpBSGYofSvLK8+UpLNBVyy5TVr54=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-tbXt9BLfJhZglO1Rj+simUP17orXfzK6HPflTREQG64='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-S49C09WiSA/a4owiHI7cBJmoRQCMsbKkOjXvS/xm7l4=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-tbXt9BLfJhZglO1Rj+simUP17orXfzK6HPflTREQG64='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -1956,7 +1956,9 @@ function sampleHidden(m, p) {
       (!h.ann || !h.ann.declared[q] || hands[q].filter(isT).length === h.ann.declared[q]) &&
       // a player who has shown their side holds the called card exactly when they're the declarer's partner
       (!h.ann || !h.called || q === h.declarer || !h.ann.pub[q] || (h.ann.pub[q] === 'D') === hands[q].includes(h.called)) &&
-      announcedFit(h, q, hands[q]));
+      announcedFit(h, q, hands[q]) &&
+      // yielding a game promises the XX and a high honour
+      !(h.bid.yielded && h.bid.yielded.by === q && !FLAGS.noYieldFit && !(hands[q].includes('T20') && (hands[q].includes('T21') || hands[q].includes('T22')))));
     if (!ok) continue;
     // hands that don't fit the bidding are kept only sometimes (and the first fitting one as a fallback)
     const wt = FLAGS.noSoft ? 1 : others.reduce((a, q) => a * bidLikelihood(bidInfo[q].passedFirst, bidInfo[q].maxBid, hands[q]) *
@@ -2013,8 +2015,14 @@ function finishHand(sim) {
 }
 function twoHonourTrull(h, p) {
   const hand = h.hands[p];
-  return !FLAGS.noTwoHonourTrull && p === h.declarer && !h.alone && hand.includes('T22') && hand.includes('T21') &&
-    !hand.includes('T1') && hand.filter(isT).length >= 6;
+  if (FLAGS.noTwoHonourTrull || p !== h.declarer || h.alone) return false;
+  const nT = hand.filter(isT).length, hi = ['T21', 'T22'].filter(c => hand.includes(c)).length, pagat = hand.includes('T1');
+  if (hi === 2 && !pagat && nT >= 6) return true;
+  // A yielded game: the partner promised the XX and a high honour. With the pagát and one high honour
+  // the trull is all but certain; with one high honour and five tarokks it's the expected announcement
+  // (John McLeod's report, Dec 2026; measured neutral, +0.1 give or take 0.2, so we follow the expert).
+  if (h.bid.yielded && h.bid.yielded.to === p && hi === 1 && (pagat ? nT >= 4 : nT >= 5)) return true;
+  return false;
 }
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);

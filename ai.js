@@ -713,7 +713,9 @@ function sampleHidden(m, p) {
       (!h.ann || !h.ann.declared[q] || hands[q].filter(isT).length === h.ann.declared[q]) &&
       // a player who has shown their side holds the called card exactly when they're the declarer's partner
       (!h.ann || !h.called || q === h.declarer || !h.ann.pub[q] || (h.ann.pub[q] === 'D') === hands[q].includes(h.called)) &&
-      announcedFit(h, q, hands[q]));
+      announcedFit(h, q, hands[q]) &&
+      // yielding a game promises the XX and a high honour
+      !(h.bid.yielded && h.bid.yielded.by === q && !FLAGS.noYieldFit && !(hands[q].includes('T20') && (hands[q].includes('T21') || hands[q].includes('T22')))));
     if (!ok) continue;
     // hands that don't fit the bidding are kept only sometimes (and the first fitting one as a fallback)
     const wt = FLAGS.noSoft ? 1 : others.reduce((a, q) => a * bidLikelihood(bidInfo[q].passedFirst, bidInfo[q].maxBid, hands[q]) *
@@ -770,8 +772,14 @@ function finishHand(sim) {
 }
 function twoHonourTrull(h, p) {
   const hand = h.hands[p];
-  return !FLAGS.noTwoHonourTrull && p === h.declarer && !h.alone && hand.includes('T22') && hand.includes('T21') &&
-    !hand.includes('T1') && hand.filter(isT).length >= 6;
+  if (FLAGS.noTwoHonourTrull || p !== h.declarer || h.alone) return false;
+  const nT = hand.filter(isT).length, hi = ['T21', 'T22'].filter(c => hand.includes(c)).length, pagat = hand.includes('T1');
+  if (hi === 2 && !pagat && nT >= 6) return true;
+  // A yielded game: the partner promised the XX and a high honour. With the pagát and one high honour
+  // the trull is all but certain; with one high honour and five tarokks it's the expected announcement
+  // (John McLeod's report, Dec 2026; measured neutral, +0.1 give or take 0.2, so we follow the expert).
+  if (h.bid.yielded && h.bid.yielded.to === p && hi === 1 && (pagat ? nT >= 4 : nT >= 5)) return true;
+  return false;
 }
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);
