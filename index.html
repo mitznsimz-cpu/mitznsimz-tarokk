@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6m0JCFw0tN6/4i3G1St75wdo3kJfFWPSbkFOeSdTtO8=' 'sha256-jIIiEIrdFQIMqzzobt4T3Fr/OezYcv7F+i+Qv3P468g=' 'sha256-mw4KEB7zogGDUyXeV3H/q7djG5bh/ZlY6knQ3yCVP38=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-eBHbtr/O/o3Z/J8HvGBtIUZMZ0MAwmlmrZSCYglSs3U='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-iG+5Hew9HJBRariKFwu6eTOHVx881oKqgzrMWJILXOU=' 'sha256-jIIiEIrdFQIMqzzobt4T3Fr/OezYcv7F+i+Qv3P468g=' 'sha256-mw4KEB7zogGDUyXeV3H/q7djG5bh/ZlY6knQ3yCVP38=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-hRkwgM5Kt3Eqng5jtw4OY5nIXTfnWqH38ZgXt+YzWcI='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -482,12 +482,15 @@ function bidOptions(h, p) {
     if (!opts.length) opts.push({ type: 'pass' });
     return opts;
   }
-  if (b.high > 0 && b.highBidder !== p && priIdx < b.pri.indexOf(b.highBidder) && !b.lastHold[p])
-    opts.push({ type: 'hold', level: b.high });
+  const canHold = b.high > 0 && b.highBidder !== p && priIdx < b.pri.indexOf(b.highBidder) && !b.lastHold[p];
+  if (canHold) opts.push({ type: 'hold', level: b.high });
   const minNeeded = b.high + 1;
+  // A jump is counted from the cheapest call: holding, when this player may hold. So after
+  // A:three, B:two, A bidding one skips the hold and is an invitation (pagat; John McLeod, Dec 2026).
+  const regular = canHold ? b.high : minNeeded;
   for (let L = minNeeded; L <= 4; L++) {
     const o = { type: 'bid', level: L };
-    const jump = L - minNeeded;
+    const jump = L - regular;
     if (!b.cueUsed && !probaSeat && (jump === 1 || jump === 2)) {
       const cueCard = jump === 1 ? 'T19' : 'T18';
       if (!hand.includes(cueCard)) continue;
@@ -3141,7 +3144,7 @@ ${sec('bid', 'Bidding')}
 <ul><li>Nine cards each, six face down in the <b>talon</b>. The player to the dealer’s right speaks first.</li>
 <li>You may only bid if you hold an honour. Bids, low to high: <b>Three</b> (game worth 1), <b>Two</b> (2), <b>One</b> (3), <b>Solo</b> (4). The number is how many talon cards the declarer takes.</li>
 <li>A player who spoke earlier may <b>hold</b> a later bid instead of raising, but not twice in a row. Once you pass, you’re out.</li>
-<li><b>Invitations</b>: the first jump bid of one level promises the XIX, a jump of two the XVIII. The declarer must then call that card.</li>
+<li><b>Invitations</b>: the first jump bid of one level promises the XIX, a jump of two the XVIII. The declarer must then call that card. A jump is counted from the cheapest call you could make: if you may hold, bidding one level above the hold is already a jump. So after you bid three and someone bids two, bidding one is an invitation; without the XIX you must hold.</li>
 <li><b>Yielded game</b>: if Three is overbid by Two and the Three-bidder then passes instead of holding, they promise the XX plus a high honour.</li>
 <li>If the first three pass, the fourth may bid Three without an honour, but loses at once if the talon brings none. If everyone passes, the deal is thrown in.</li></ul>
 ${sec('talon', 'Talon & discards')}

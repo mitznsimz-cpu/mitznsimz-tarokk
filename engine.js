@@ -217,12 +217,15 @@ function bidOptions(h, p) {
     if (!opts.length) opts.push({ type: 'pass' });
     return opts;
   }
-  if (b.high > 0 && b.highBidder !== p && priIdx < b.pri.indexOf(b.highBidder) && !b.lastHold[p])
-    opts.push({ type: 'hold', level: b.high });
+  const canHold = b.high > 0 && b.highBidder !== p && priIdx < b.pri.indexOf(b.highBidder) && !b.lastHold[p];
+  if (canHold) opts.push({ type: 'hold', level: b.high });
   const minNeeded = b.high + 1;
+  // A jump is counted from the cheapest call: holding, when this player may hold. So after
+  // A:three, B:two, A bidding one skips the hold and is an invitation (pagat; John McLeod, Dec 2026).
+  const regular = canHold ? b.high : minNeeded;
   for (let L = minNeeded; L <= 4; L++) {
     const o = { type: 'bid', level: L };
-    const jump = L - minNeeded;
+    const jump = L - regular;
     if (!b.cueUsed && !probaSeat && (jump === 1 || jump === 2)) {
       const cueCard = jump === 1 ? 'T19' : 'T18';
       if (!hand.includes(cueCard)) continue;
