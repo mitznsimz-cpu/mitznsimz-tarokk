@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-xPa7jN4G77+R73Wpo4X88mZL1QU4GvHukzKLMePcveM=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-Xol+ZDUkIJxWTvHXpmvpasIw+HdbuGA59QWGzosWq7o='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-xPa7jN4G77+R73Wpo4X88mZL1QU4GvHukzKLMePcveM=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-1nqieYY2sFZ522ug1o1BokX7LPrCGCR3C/ub+tphNb8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -3583,7 +3583,7 @@ function statsHTML() {
 }
 
 // ---------- about ----------
-const VERSION = '1.0';
+const VERSION = '1.5', RELEASED = '17 Dec 2026'; // bump both with each release worth noting
 const LINKS = {
   kofi: 'https://ko-fi.com/mitznsimz',
   shop: 'https://mitznsimz.co.uk',
@@ -3595,7 +3595,7 @@ const LINKS = {
 function aboutHTML() {
   const a = (href, title, sub, cls) => `<a class="${cls || ''}" href="${href}" target="_blank" rel="noopener"><div><b>${title}</b><span>${sub}</span></div></a>`;
   return `<h2>About Mitz &amp; Simz Tarokk</h2>
-  <div class="about-hero">${cardHTML(null)}${cardHTML('T21')}<div><p style="margin:0">Hungarian Tarokk (Paskievics) for your browser, with three AI friends, a tutorial and an illustrated deck starring Mitz and Simz, our two black cats.</p><p class="hint" style="margin:4px 0 0">Version ${VERSION}</p></div></div>
+  <div class="about-hero">${cardHTML(null)}${cardHTML('T21')}<div><p style="margin:0">Hungarian Tarokk (Paskievics) for your browser, with three AI friends, a tutorial and an illustrated deck starring Mitz and Simz, our two black cats.</p><p class="hint" style="margin:4px 0 0">Version ${VERSION} · ${RELEASED}</p></div></div>
   <h3>Made by</h3>
   <p><b>Pete</b> at <b>MitzNSimz</b>, Folkestone. We make miniatures and free tools for Dungeon Masters.<br>
   Questions, bugs or rule corrections: <b>${LINKS.email}</b> (<a href="mailto:${LINKS.email}?subject=Mitz%20%26%20Simz%20Tarokk">email</a>)</p>
@@ -3825,7 +3825,7 @@ function learnHTML(welcome) {
     : `<h2>Learn to play</h2><p class="hint">Each lesson is one guided hand. Mitz and Simz take turns as your coach, explaining each step and showing you a good move. Tutorial games never touch your gold.</p>`;
   s += LESSONS.map((L, i) => `<div class="lesson"><div><b>${i + 1}. ${esc(L.title)}</b>${ui.learned[i] ? ' <span class="tag">done</span>' : ''}<span class="hint">${esc(L.blurb)}</span></div><button class="btn ${i === 0 && !ui.learned[0] ? 'primary' : ''}" data-act="lesson" data-i="${i}">${ui.learned[i] ? 'Replay' : 'Start'}</button></div>`).join('');
   s += `<div class="row" style="margin-top:12px"><button class="btn" data-act="rulesref">Rules reference</button>${welcome ? '<button class="btn" data-act="playnow">Skip, just play</button>' : ''}<button class="btn" data-act="about">About</button></div>`;
-  if (welcome) s += `<div class="kofi-line">Free, no ads, no tracking. Made by Pete at <a href="${LINKS.shop}" target="_blank" rel="noopener">MitzNSimz</a>. Enjoying it? <a href="${LINKS.kofi}" target="_blank" rel="noopener">☕ Support on Ko-fi</a></div>`;
+  if (welcome) s += `<div class="kofi-line">Free, no ads, no tracking. Made by Pete at <a href="${LINKS.shop}" target="_blank" rel="noopener">MitzNSimz</a>. Enjoying it? <a href="${LINKS.kofi}" target="_blank" rel="noopener">☕ Support on Ko-fi</a><br><span style="font-size:11px;opacity:.8">Version ${VERSION} · ${RELEASED}</span></div>`;
   return s;
 }
 
