@@ -393,6 +393,9 @@ function heuristicPlay(m, p, legal, track) {
       const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
       return top.length ? top.sort((a, b) => tv(a) - tv(b))[0] : lowest(ts, keep.concat(['T22']));
     }
+    // our trull with the pagát still out (Pete's report, Dec 2026): lead a sure-winning tarokk to draw it
+    const drawP = drawPagatLead(h, p, legal, unseen);
+    if (drawP) return drawP;
     // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
     if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
       const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
@@ -698,6 +701,7 @@ function proPlay(m, p, legal, budget, ms) {
   else if (!FLAGS.noLongLead && !h.play.trick.length && legal.some(c => !isT(c)) &&
       [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
     legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
+  { const dp = drawPagatLead(h, p, legal, unseenTarokks(h, p)); if (dp) total[legal.indexOf(dp)] += used * 4; }
   // Kégl: a defender's first lead from a suit without its king (hinders a strong declarer); against an
   // ultimó, a short black suit. Nudges, as the play-outs see every card and under-rate both.
   if (!FLAGS.noKeglPlay && !h.play.trick.length && h.side[p] === 'O') {
@@ -856,6 +860,15 @@ function keglBonuses(h, p) {
   }
   const o = E.announceOptions(h, p);
   return out.filter(k => o.bonuses.some(b => b.key === k) && !(h.items[k]));
+}
+// Our side announced trull and the pagát is still out and not ours: lead the cheapest tarokk sure to win
+// the trick, so an opponent short of tarokks has to give the pagát up (Pete's report, Dec 2026: Zsolt
+// led a suit, the pagát's holder ruffed and his partner overtook, and the trull was lost).
+function drawPagatLead(h, p, legal, unseen) {
+  if (FLAGS.noDrawPagat || h.play.trick.length || !h.items[h.side[p] + ':trull'] || !unseen.includes(1) || h.hands[p].includes('T1')) return null;
+  const top = Math.max(...unseen.filter(v => v !== 1), 0);
+  const sure = legal.filter(c => isT(c) && tv(c) > top).sort((a, b) => tv(a) - tv(b));
+  return sure[0] || null;
 }
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);

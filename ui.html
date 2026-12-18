@@ -597,7 +597,7 @@ function renderPanel(pd, h) {
       break;
     }
     case 'annul':
-      html += `<div class="ptitle">Annul the hand? <span>Your holding allows you to throw the hand in (the next four deals are then at double stakes).</span></div>` +
+      html += `<div class="ptitle">Annul the hand? <span>You may throw the hand in because ${annulReason(h.hands[0])} (the next four deals are then at double stakes).</span></div>` +
         `<div class="row"><button class="btn ${HR() && HR().yes ? 'hint' : ''}" data-act="annul" data-y="1">Annul</button><button class="btn primary ${HR() && !HR().yes ? 'hint' : ''}" data-act="annul" data-y="0">Play on</button></div>`;
       break;
     case 'call': {
@@ -1316,6 +1316,13 @@ function sfx(name) {
 }
 
 // ---------- the talon on the summary ----------
+// Why a hand may be annulled (the rules in engine.js canAnnul), in words
+function annulReason(hand) {
+  const ts = hand.filter(E.isT);
+  if (hand.filter(E.isKing).length === 4) return 'you hold all four kings';
+  if (!ts.length) return 'you have no tarokks';
+  return ts.length === 1 ? `your only tarokk is the ${ts[0] === 'T1' ? 'pagát' : 'XXI'}` : 'your only tarokks are the XXI and the pagát';
+}
 // Everyone's hands once the hand is over (the view only has them then): what each player picked up and
 // discarded, and the nine cards they held going into the play (asked for by John McLeod, Dec 2026).
 function handsHTML(h) {
@@ -1591,7 +1598,10 @@ function explain(pd) {
       const decl = h.declarer === 0;
       return { rec, text: `Discard the <b>${rec.cards.map(nm).join('</b> and the <b>')}</b>. Throw away low cards, ideally emptying a short suit: then when that suit is led you can win with a tarokk. ${decl ? 'As declarer, any points you discard still count for you.' : 'Your discards count for the defenders, so throw away cards worth little.'} You can’t discard kings, honours or the XX.` };
     }
-    case 'annul': return { rec, text: `Your cards let you <b>annul</b> the hand: throw it in, and the next four deals count double. ${rec.yes ? 'With a hand this poor, annulling is sensible.' : 'Four kings are worth playing on with.'}` };
+    case 'annul': {
+      const kings = h.hands[0].filter(E.isKing).length === 4;
+      return { rec, text: `You may <b>annul</b> the hand because ${annulReason(h.hands[0])}: throw it in, and the next four deals count double. ${rec.yes ? 'With a hand this poor, annulling is sensible.' : kings ? 'Four kings win tricks and points, so they’re worth playing on with.' : 'Your hand is good enough to play on with.'}` };
+    }
     case 'call': {
       const has20 = hand.includes('T20');
       return { rec, text: rec.card === 'T20' && !has20 ? `<b>Call the XX.</b> Whoever holds it becomes your partner without saying so.` : rec.card === 'T20' ? `You hold the XX yourself. Calling it means playing alone against all three. Only do that with a huge hand.` : `You hold the XX yourself, so call the <b>${E.roman(E.tv(rec.card))}</b>, the highest tarokk you don’t have.` };
