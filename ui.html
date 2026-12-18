@@ -710,8 +710,7 @@ function renderModal() {
   else if (m === 'scores') body = scoresHTML();
   else if (m === 'log') body = `<h2>Hand log</h2>` + h.log.map(l => `<div class="logl ${l.kind}">${esc(l.text)}</div>`).join('') +
     (h.result && h.result.kind === 'played' ? handsHTML(h) : '') +
-    (!ui.tut && ui.rec ? `<div class="report"><p class="hint">Did Mitz or Simz, or one of the players, do something strange this hand? Copy a report code and email it to <b>mitznsimz@gmail.com</b> with a line about what looked wrong. The code holds this hand's cards and moves, nothing else.</p>
-    <button class="btn" data-act="report">Copy a report code for this hand</button><div id="reportout"></div></div>` : '');
+    reportHTML();
   else if (m === 'rules') body = rulesHTML();
   else if (m === 'settings') body = settingsHTML();
   else if (m === 'rename') body = renameHTML();
@@ -735,6 +734,10 @@ function trickRow(t, extra) {
     `<div class="${x.p === t.winner ? 'w' : ''}">${cardHTML(x.c)}<div class="who">${shortN(x.p, 10)}</div></div>`).join('') + '</div>';
 }
 function fmt(v) { return v > 0 ? `<span class="pos">+${v}</span>` : v < 0 ? `<span class="neg">${v}</span>` : '0'; }
+function reportHTML() {
+  return !ui.tut && ui.rec ? `<div class="report"><p class="hint">Did Mitz or Simz, or one of the players, do something strange this hand? Copy a report code and email it to <b>mitznsimz@gmail.com</b> with a line about what looked wrong. The code holds this hand's cards and moves, nothing else.</p>
+    <button class="btn" data-act="report">Copy a report code for this hand</button><div id="reportout"></div></div>` : '';
+}
 function resultHTML() {
   const h = V.hand, r = h.result;
   if (!r) return '';
@@ -779,7 +782,7 @@ function resultHTML() {
   if (ui.tut) s += `<div class="row" style="margin-top:12px">${ui.tut.lesson < LESSONS.length - 1 ? '<button class="btn primary" data-act="nextlesson">Next lesson</button>' : ''}<button class="btn" data-act="lessonagain">Play it again</button><button class="btn" data-act="exittut">Finish tutorial</button></div>`;
   else if (M.over) s += `<div class="row" style="margin-top:12px"><button class="btn primary" data-act="showover">Final standings</button></div>`;
   else s += `<div class="row" style="margin-top:12px"><button class="btn primary" data-act="next">Next hand</button></div>`;
-  return s;
+  return s + reportHTML(); // on the result too: once the next hand is dealt, this hand's code is gone
 }
 function allTricksHTML(h) {
   const pts = t => t.cards.reduce((a, x) => a + E.points(x.c), 0);
