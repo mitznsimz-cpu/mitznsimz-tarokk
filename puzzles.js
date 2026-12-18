@@ -198,12 +198,22 @@ const REPORTS = [
     pos: () => reportPosition('pete-5.txt', 18), seat: 3, ok: c => c !== 'T22' },
   { name: 'Pete 6: the skíz has fallen, so keep the XXI rather than drop it on a partner\'s trick', levels: ['intermediate', 'seasoned', 'pro'],
     pos: () => reportPosition('pete-6.txt', 18), seat: 1, ok: c => c !== 'T21' },
+  { name: 'Pete 7: the pagát cannot survive: cash it on a trick it wins', levels: ['seasoned', 'pro'],
+    pos: () => reportPosition('pete-7.txt', 35), seat: 1, ok: c => c === 'T1' },
+  { name: 'Pete 9: our trull, the pagát out: keep leading tarokks, not a suit it can ruff', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-9.txt', 29), seat: 3, ok: c => E.isT(c) },
+  { name: 'Pete 9: don\'t put the XXI on a partner\'s XX when I hold the skíz', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-9.txt', 20), seat: 3, ok: c => c !== 'T21' },
+  { name: 'Pete 10: partner with only the skíz and 5 tarokks: no trull', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-10.txt', 13), seat: 1, ok: a => !(a.bonuses || []).includes('D:trull') },
+  { name: 'Pete 11: declarer with the skíz, XXI and 5 tarokks announces trull', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-11.txt', 9), seat: 3, ok: a => (a.bonuses || []).includes('D:trull') },
 ];
 for (const r of REPORTS) r.search = true;
 
 // From Lóránt Kégl's advice for advanced players (Dec 2026)
 const KEGL = [
-  { name: 'Kégl: the called partner with the XXI and 5 tarokks announces trull', levels: ['intermediate', 'seasoned', 'pro'],
+  { name: 'Kégl: the called partner with the XXI and 6 tarokks announces trull', levels: ['intermediate', 'seasoned', 'pro'],
     pos: () => announcePosition({ dealer: 0, declarer: 1, called: 'T20', turn: 3, hands: [
       hand('T19 T11 T10 T3 DK DC CK CC SQ'), hand('T22 T18 T17 T16 T15 HX DX CX SX'),
       hand('T1 T9 T8 T7 T6 T2 SK SC HC'), hand('T21 T20 T14 T13 T12 T5 HK HQ DQ')] }),

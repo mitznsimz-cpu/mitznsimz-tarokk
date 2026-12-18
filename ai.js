@@ -847,7 +847,7 @@ function twoHonourTrull(h, p) {
   const hand = h.hands[p];
   if (FLAGS.noTwoHonourTrull || p !== h.declarer || h.alone) return false;
   const nT = hand.filter(isT).length, hi = ['T21', 'T22'].filter(c => hand.includes(c)).length, pagat = hand.includes('T1');
-  if (hi === 2 && !pagat && nT >= 6) return true;
+  if (hi === 2 && !pagat && nT >= 5) return true; // 5 tarokks: measured even (-0.07 ± 0.4), Pete expects it
   // A yielded game: the partner promised the XX and a high honour. With the pagát and one high honour
   // the trull is all but certain; with one high honour and five tarokks it's the expected announcement
   // (John McLeod's report, Dec 2026; measured neutral, +0.1 give or take 0.2, so we follow the expert).
@@ -867,7 +867,8 @@ function keglBonuses(h, p) {
   const hi = ['T21', 'T22'].filter(c => hand.includes(c)).length, d = h.declarer;
   const known = p === h.partner && hand.includes(h.called);
   if (!h.ann.turns[p]) {
-    if (known && hi === 1 && !hand.includes('T1') && nT >= 5) out.push('D:trull');
+    // 6+: with only 5 it measured slightly worse (-0.09 ± 0.5) and Pete found it strange
+    if (known && hi === 1 && !hand.includes('T1') && nT >= 6) out.push('D:trull');
     if (known && h.items['D:trull'] && h.items['D:trull'].by === d && h.ann.declared[d] >= 8 && nT >= (h.ann.declared[d] >= 9 ? 4 : 5)) {
       const suits = SUITS.filter(su => hand.some(c => c[0] === su));
       out.push(suits.every(su => hand.includes(su + 'K')) ? 'D:kings4' : 'D:double');
@@ -887,7 +888,11 @@ function drawPagatLead(h, p, legal, unseen) {
   if (FLAGS.noDrawPagat || h.play.trick.length || !h.items[h.side[p] + ':trull'] || !unseen.includes(1) || h.hands[p].includes('T1')) return null;
   const top = Math.max(...unseen.filter(v => v !== 1), 0);
   const sure = legal.filter(c => isT(c) && tv(c) > top).sort((a, b) => tv(a) - tv(b));
-  return sure[0] || null;
+  if (sure.length) return sure[0];
+  // no sure winner: keep the pressure on with a low tarokk rather than a suit the pagát can ruff
+  // (Pete's report, Dec 2026: a diamond lead let the pagát take a trick)
+  const low = legal.filter(c => isT(c) && !['T21', 'T22'].includes(c)).sort((a, b) => tv(a) - tv(b));
+  return FLAGS.noDrawLow ? null : low[0] || null;
 }
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);
