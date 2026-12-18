@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-xPa7jN4G77+R73Wpo4X88mZL1QU4GvHukzKLMePcveM=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-1nqieYY2sFZ522ug1o1BokX7LPrCGCR3C/ub+tphNb8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-3HYkiK7AwJ29qsZYyLIfR5FAzx5OqB7zFYg6Of587Mo=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-TP+7WZPGrduj9bdrgQ7BXLZUZad2jqB8epySEJtGpaM='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -1636,6 +1636,9 @@ function heuristicPlay(m, p, legal, track) {
       const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
       return top.length ? top.sort((a, b) => tv(a) - tv(b))[0] : lowest(ts, keep.concat(['T22']));
     }
+    // our trull with the pagát still out (Pete's report, Dec 2026): lead a sure-winning tarokk to draw it
+    const drawP = drawPagatLead(h, p, legal, unseen);
+    if (drawP) return drawP;
     // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
     if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
       const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
@@ -1941,6 +1944,7 @@ function proPlay(m, p, legal, budget, ms) {
   else if (!FLAGS.noLongLead && !h.play.trick.length && legal.some(c => !isT(c)) &&
       [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
     legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
+  { const dp = drawPagatLead(h, p, legal, unseenTarokks(h, p)); if (dp) total[legal.indexOf(dp)] += used * 4; }
   // Kégl: a defender's first lead from a suit without its king (hinders a strong declarer); against an
   // ultimó, a short black suit. Nudges, as the play-outs see every card and under-rate both.
   if (!FLAGS.noKeglPlay && !h.play.trick.length && h.side[p] === 'O') {
@@ -2099,6 +2103,15 @@ function keglBonuses(h, p) {
   }
   const o = E.announceOptions(h, p);
   return out.filter(k => o.bonuses.some(b => b.key === k) && !(h.items[k]));
+}
+// Our side announced trull and the pagát is still out and not ours: lead the cheapest tarokk sure to win
+// the trick, so an opponent short of tarokks has to give the pagát up (Pete's report, Dec 2026: Zsolt
+// led a suit, the pagát's holder ruffed and his partner overtook, and the trull was lost).
+function drawPagatLead(h, p, legal, unseen) {
+  if (FLAGS.noDrawPagat || h.play.trick.length || !h.items[h.side[p] + ':trull'] || !unseen.includes(1) || h.hands[p].includes('T1')) return null;
+  const top = Math.max(...unseen.filter(v => v !== 1), 0);
+  const sure = legal.filter(c => isT(c) && tv(c) > top).sort((a, b) => tv(a) - tv(b));
+  return sure[0] || null;
 }
 function announceCandidates(m, p, base) {
   const h = m.hand, o = E.announceOptions(h, p);
@@ -2749,7 +2762,7 @@ function renderPanel(pd, h) {
       break;
     }
     case 'annul':
-      html += `<div class="ptitle">Annul the hand? <span>Your holding allows you to throw the hand in (the next four deals are then at double stakes).</span></div>` +
+      html += `<div class="ptitle">Annul the hand? <span>You may throw the hand in because ${annulReason(h.hands[0])} (the next four deals are then at double stakes).</span></div>` +
         `<div class="row"><button class="btn ${HR() && HR().yes ? 'hint' : ''}" data-act="annul" data-y="1">Annul</button><button class="btn primary ${HR() && !HR().yes ? 'hint' : ''}" data-act="annul" data-y="0">Play on</button></div>`;
       break;
     case 'call': {
@@ -3468,6 +3481,13 @@ function sfx(name) {
 }
 
 // ---------- the talon on the summary ----------
+// Why a hand may be annulled (the rules in engine.js canAnnul), in words
+function annulReason(hand) {
+  const ts = hand.filter(E.isT);
+  if (hand.filter(E.isKing).length === 4) return 'you hold all four kings';
+  if (!ts.length) return 'you have no tarokks';
+  return ts.length === 1 ? `your only tarokk is the ${ts[0] === 'T1' ? 'pagát' : 'XXI'}` : 'your only tarokks are the XXI and the pagát';
+}
 // Everyone's hands once the hand is over (the view only has them then): what each player picked up and
 // discarded, and the nine cards they held going into the play (asked for by John McLeod, Dec 2026).
 function handsHTML(h) {
@@ -3743,7 +3763,10 @@ function explain(pd) {
       const decl = h.declarer === 0;
       return { rec, text: `Discard the <b>${rec.cards.map(nm).join('</b> and the <b>')}</b>. Throw away low cards, ideally emptying a short suit: then when that suit is led you can win with a tarokk. ${decl ? 'As declarer, any points you discard still count for you.' : 'Your discards count for the defenders, so throw away cards worth little.'} You can’t discard kings, honours or the XX.` };
     }
-    case 'annul': return { rec, text: `Your cards let you <b>annul</b> the hand: throw it in, and the next four deals count double. ${rec.yes ? 'With a hand this poor, annulling is sensible.' : 'Four kings are worth playing on with.'}` };
+    case 'annul': {
+      const kings = h.hands[0].filter(E.isKing).length === 4;
+      return { rec, text: `You may <b>annul</b> the hand because ${annulReason(h.hands[0])}: throw it in, and the next four deals count double. ${rec.yes ? 'With a hand this poor, annulling is sensible.' : kings ? 'Four kings win tricks and points, so they’re worth playing on with.' : 'Your hand is good enough to play on with.'}` };
+    }
     case 'call': {
       const has20 = hand.includes('T20');
       return { rec, text: rec.card === 'T20' && !has20 ? `<b>Call the XX.</b> Whoever holds it becomes your partner without saying so.` : rec.card === 'T20' ? `You hold the XX yourself. Calling it means playing alone against all three. Only do that with a huge hand.` : `You hold the XX yourself, so call the <b>${E.roman(E.tv(rec.card))}</b>, the highest tarokk you don’t have.` };
