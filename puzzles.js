@@ -190,6 +190,14 @@ const REPORTS = [
     pos: () => reportPosition('john-5.txt', 16), seat: 1, ok: c => !E.isT(c) },
   { name: 'Pete 1: our trull, the pagát still out: lead the skíz to draw it', levels: ['intermediate', 'seasoned', 'pro'],
     pos: () => reportPosition('pete-1.txt', 38), seat: 3, ok: c => c === 'T22' },
+  { name: 'Pete 3: the partner has shown himself, so don\'t overtake a fellow defender', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-3.txt', 23), seat: 1, ok: c => c !== 'T19' },
+  { name: 'Pete 4: two tricks left, no ultimó: cash the pagát while it wins', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-4.txt', 42), seat: 3, ok: c => c === 'T1' },
+  { name: 'Pete 5: 8 tarokks with the skíz, XXI still out: don\'t lead the skíz', levels: ['intermediate', 'seasoned'],
+    pos: () => reportPosition('pete-5.txt', 18), seat: 3, ok: c => c !== 'T22' },
+  { name: 'Pete 6: the skíz has fallen, so keep the XXI rather than drop it on a partner\'s trick', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-6.txt', 18), seat: 1, ok: c => c !== 'T21' },
 ];
 for (const r of REPORTS) r.search = true;
 

@@ -602,11 +602,21 @@ function renderPanel(pd, h) {
       break;
     case 'call': {
       html += `<div class="ptitle">Call your partner <span>Whoever holds the called tarokk is your secret partner.</span></div><div class="row">`;
-      pd.options.forEach(o => {
-        const sub = o.forced ? 'Required (' + o.forced + ')' : o.self ? 'You hold it: play alone' : o.any ? 'Allowed: a tarokk was discarded' : o.card === 'T20' ? 'The usual call' : 'Highest you lack';
-        html += `<button class="btn ${o.self ? '' : 'primary'} ${HR() && HR().card === o.card ? 'hint' : ''}" data-act="call" data-c="${o.card}">${E.roman(E.tv(o.card))}<small>${sub}</small></button>`;
-      });
+      // The usual calls first; the rest (any tarokk, once one was discarded, or your own to play alone)
+      // behind a button, so the panel isn't a wall of numbers
+      const main = pd.options.filter(o => !o.any && !o.self || (HR() && HR().card === o.card));
+      const extra = pd.options.filter(o => !main.includes(o));
+      const btn = o => {
+        const sub = o.forced ? 'Required (' + o.forced + ')' : o.self ? 'You hold it: play alone' : o.any ? 'Any tarokk may be called' : o.card === 'T20' ? 'The usual call' : 'Highest you lack';
+        return `<button class="btn ${o.self ? '' : 'primary'} ${HR() && HR().card === o.card ? 'hint' : ''}" data-act="call" data-c="${o.card}">${E.roman(E.tv(o.card))}<small>${sub}</small></button>`;
+      };
+      html += (main.length ? main : extra).map(btn).join('');
+      if (main.length && extra.length) html += `<button class="btn" data-act="morecalls">${ui.moreCalls ? 'Fewer calls' : 'Other calls…'}</button>`;
       html += '</div>';
+      if (main.length && extra.length && ui.moreCalls) {
+        const why = extra.some(o => o.any) ? 'A tarokk was discarded, so you may call any tarokk you like. ' : '';
+        html += `<p class="hint" style="margin:6px 0 2px">${why}Calling one you hold means playing alone against all three.</p><div class="row">${extra.map(btn).join('')}</div>`;
+      }
       break;
     }
     case 'announce': html += announcePanel(pd, h); break;
@@ -1146,6 +1156,7 @@ document.addEventListener('click', ev => {
     case 'discard': human({ type: 'discard', cards: ui.sel.slice() }); return;
     case 'annul': human({ type: 'annul', yes: t.dataset.y === '1' }); return;
     case 'call': human({ type: 'call', card: t.dataset.c }); return;
+    case 'morecalls': ui.moreCalls = !ui.moreCalls; render(); return;
     case 'anndecl': ui.annSel.declare = ui.annSel.declare ? 0 : pd.options.declare; ui.err = ''; render(); return;
     case 'annb': case 'annk': {
       const arr = act === 'annb' ? ui.annSel.bonuses : ui.annSel.kontras, k = t.dataset.k;
@@ -1226,7 +1237,7 @@ document.addEventListener('click', ev => {
     case 'newmatch':
       clearTimeout(ui.timer);
       M = freshMatch();
-      ui.modal = null; ui.bubbles = {}; ui.logSeen = 0; ui.showTrick = null; ui.sel = []; ui.dealtHand = 0;
+      ui.modal = null; ui.bubbles = {}; ui.logSeen = 0; ui.showTrick = null; ui.sel = []; ui.moreCalls = false; ui.dealtHand = 0;
       save(); render(); schedule(); return;
   }
 });
