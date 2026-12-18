@@ -218,6 +218,9 @@ function relation(h, p, q) {
   if (h.ann.pub[q]) return h.ann.pub[q] === S ? 'ally' : 'enemy';
   if (q === h.declarer) return S === 'D' ? 'ally' : 'enemy';
   if (p === h.partner) return 'enemy'; // the partner knows everyone
+  // once the declarer's partner has shown himself (an announcement or a kontra), everyone else is a
+  // defender (Pete's report, Dec 2026: Mitz overtook his fellow defender's XVIII with the XIX)
+  if ([0, 1, 2, 3].some(r => r !== p && r !== q && r !== h.declarer && h.ann.pub[r] === 'D')) return S === 'O' ? 'ally' : 'enemy';
   if (h.play && h.play.revealed && h.partner < 0) return S === 'O' ? 'ally' : 'enemy';
   if (S === 'O' && h.calledSkartBy === p) return 'ally';
   return 'unknown';
@@ -359,6 +362,9 @@ function heuristicPlay(m, p, legal, track) {
   const others = [0, 1, 2, 3].filter(q => q !== p);
 
   if (!tr.length) { // leading
+    // against a side that declared 8 or 9 tarokks, lead plain cards (John McLeod, Dec 2026)
+    if (!FLAGS.noLongLead && !omni && legal.some(c => !isT(c)) && others.some(q => h.ann.declared[q] >= 8 && rel_(q) === 'enemy'))
+      legal = legal.filter(c => !isT(c));
     const ts = legal.filter(isT);
     const ulti = h.items[S + ':ultimo'];
     if ((goal.antiUlti || (track && enemyUlti && FLAGS.hunt)) && !goal.big) { // keep tarokks for the last trick: lead suits instead
@@ -390,7 +396,8 @@ function heuristicPlay(m, p, legal, track) {
     // a partner (or I) declared 8 or 9 tarokks: draw the others' tarokks for them
     const longAlly = [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && (q === p || rel_(q) === 'ally'));
     if (!FLAGS.noLongLead && longAlly && ts.length && unseen.some(v => v !== 1)) {
-      const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1');
+      // ...but keep the skíz back while the XXI is out, to catch it (Pete's report, Dec 2026)
+      const top = ts.filter(c => tv(c) > topUnseen && c !== 'T1' && !(c === 'T22' && unseen.includes(21) && ts.length > 2));
       return top.length ? top.sort((a, b) => tv(a) - tv(b))[0] : lowest(ts, keep.concat(['T22']));
     }
     // our trull with the pagát still out (Pete's report, Dec 2026): lead a sure-winning tarokk to draw it
@@ -453,6 +460,10 @@ function heuristicPlay(m, p, legal, track) {
     const sure = cheap.filter(c => isLast || topTrump(c));
     return (sure.length ? sure : cheap)[0];
   }
+  // a pagát kept to the end is nearly always caught: with two tricks left and no ultimó of ours, cash it
+  // on a trick it wins now (Pete's report, Dec 2026: Zsolt kept it for the last trick and lost it)
+  if (!FLAGS.noCashPagat && legal.includes('T1') && pl.trickNo >= 8 && !goal.ulti && rel !== 'ally' && beats('T1', cur.c, led) &&
+      unseen.some(v => v > 1)) return 'T1';
   // protect the XXI: while the skíz is out, cash it whenever nobody after me can hold the skíz
   if (!FLAGS.noCash21 && legal.includes('T21') && skizOut && beats('T21', cur.c, led)) {
     const noSkizAfter = isLast || after.every(q => rel_(q) === 'ally' || (track && vd[q].T));
@@ -464,7 +475,8 @@ function heuristicPlay(m, p, legal, track) {
     if (!safe && track && !isT(cur.c)) // ally's suit card holds if nobody after can beat it
       safe = after.every(q => rel_(q) === 'ally' || (!vd[q][led])) && cur.c[1] === 'K' && suitPlayed(h, led) === 0;
     // Kégl: with a trull to make, don't drop the pagát on a partner's small tarokk; keep it to force high ones out
-    if (safe) return highestPts(legal, isLast ? (goal.trull && !FLAGS.noKeglPlay && pl.trickNo < 8 ? ['T22', 'T1'] : ['T22']) : ['T22', 'T21', 'T1']);
+    // with the skíz gone the XXI can't be caught: keep it to win a trick of its own (Pete's report, Dec 2026)
+    if (safe) return highestPts(legal, isLast ? (goal.trull && !FLAGS.noKeglPlay && pl.trickNo < 8 ? ['T22', 'T1'] : ['T22']).concat(skizOut ? [] : ['T21']) : ['T22', 'T21', 'T1']);
     if (!(track && FLAGS.cover && after.some(q => rel_(q) !== 'ally') && winners.length)) return lowest(legal, keep.concat(['T22']));
     // an opponent can still overtake my partner: play to win it myself, as if the partner weren't there
   }
@@ -702,6 +714,13 @@ function proPlay(m, p, legal, budget, ms) {
       [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
     legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
   { const dp = drawPagatLead(h, p, legal, unseenTarokks(h, p)); if (dp) total[legal.indexOf(dp)] += used * 4; }
+  // An ally already holds the trick and my tarokk wouldn't take it: near-ties go to the lower tarokk,
+  // keeping the high ones for later (Pete's report, Dec 2026)
+  if (!FLAGS.noLowTie && h.play.trick.length) {
+    const tr = h.play.trick, w = tr[E.trickWinnerIdx(tr)], led = E.suitOf(tr[0].c);
+    if (relation(h, p, w.p) === 'ally' || (h.side[w.p] === h.side[p] && h.omni))
+      legal.forEach((c, k) => { if (isT(c) && !E.beats(c, w.c, led)) total[k] -= used * 0.02 * tv(c); });
+  }
   // Kégl: a defender's first lead from a suit without its king (hinders a strong declarer); against an
   // ultimó, a short black suit. Nudges, as the play-outs see every card and under-rate both.
   if (!FLAGS.noKeglPlay && !h.play.trick.length && h.side[p] === 'O') {
