@@ -208,6 +208,10 @@ const REPORTS = [
     pos: () => reportPosition('pete-10.txt', 13), seat: 1, ok: a => !(a.bonuses || []).includes('D:trull') },
   { name: 'Pete 11: declarer with the skíz, XXI and 5 tarokks announces trull', levels: ['intermediate', 'seasoned', 'pro'],
     pos: () => reportPosition('pete-11.txt', 9), seat: 3, ok: a => (a.bonuses || []).includes('D:trull') },
+  { name: 'Pete 13: playing for a double game, cover the partner\'s small tarokk instead of ducking', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-13.txt', 22), seat: 1, ok: c => ['T18', 'T21', 'T22'].includes(c) },
+  { name: 'Pete 13: no kontra on four kings against 8 declared tarokks', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-13.txt', 17), seat: 3, ok: a => !(a.kontras || []).includes('D:kings4') },
 ];
 for (const r of REPORTS) r.search = true;
 

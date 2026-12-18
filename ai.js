@@ -185,7 +185,9 @@ function announce(m, p, level) {
     switch (it.type) {
       case 'ultimo': if (nT >= 6 && (has('T22') || has('T21'))) kon(k.key); break;
       case 'trull': if (has('T22')) kon(k.key); break;
-      case 'kings4': if (hand.some(isKing) && nT >= 5) kon(k.key); break;
+      // not against a side that declared 8+ tarokks: the kings get ruffed (Pete's report, Dec 2026;
+      // measured: dropping those kontras +0.6 ± 1.1)
+      case 'kings4': if (hand.some(isKing) && nT >= 5 && !(Math.max(...[0, 1, 2, 3].filter(q => h.side[q] !== S).map(q => h.ann.declared[q] || 0)) >= 8)) kon(k.key); break;
       case 'double': if (s >= 9) kon(k.key); break;
       case 'volat': if (s >= 7) kon(k.key); break;
       default: if (E.BONUS[it.type].ill && nT >= 6 && (has('T22') || has('T21'))) kon(k.key);
@@ -477,10 +479,14 @@ function heuristicPlay(m, p, legal, track) {
     // Kégl: with a trull to make, don't drop the pagát on a partner's small tarokk; keep it to force high ones out
     // with the skíz gone the XXI can't be caught: keep it to win a trick of its own (Pete's report, Dec 2026)
     if (safe) return highestPts(legal, isLast ? (goal.trull && !FLAGS.noKeglPlay && pl.trickNo < 8 ? ['T22', 'T1'] : ['T22']).concat(skizOut ? [] : ['T21']) : ['T22', 'T21', 'T1']);
-    if (!(track && FLAGS.cover && after.some(q => rel_(q) !== 'ally') && winners.length)) return lowest(legal, keep.concat(['T22']));
-    // an opponent can still overtake my partner: play to win it myself, as if the partner weren't there
+    // an opponent can still overtake my partner: cover with a sure winner that isn't an honour, or with
+    // anything that wins when our side plays for a double game or volát (Pete's report, Dec 2026: Mitz
+    // kept ducking under his partner's small tarokks and the defenders took the tricks)
+    var cover = !FLAGS.noCover && (!omni || goal.big) && after.some(q => rel_(q) !== 'ally') &&
+      (winners.some(c => topTrump(c) && !['T1', 'T21', 'T22'].includes(c)) || (goal.big && winners.length));
+    if (!cover && !(track && FLAGS.cover && after.some(q => rel_(q) !== 'ally') && winners.length)) return lowest(legal, keep.concat(['T22']));
   }
-  const relW = rel === 'ally' ? 'unknown' : rel;
+  const relW = rel === 'ally' ? (cover ? 'enemy' : 'unknown') : rel;
   if (winners.length) {
     if (isLast) {
       const cheap = winners.slice().sort((a, b) => str(a) - str(b));
