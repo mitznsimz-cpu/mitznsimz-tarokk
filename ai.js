@@ -406,9 +406,20 @@ function heuristicPlay(m, p, legal, track) {
     const drawP = drawPagatLead(h, p, legal, unseen);
     if (drawP) return drawP;
     // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
-    if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
+    // (only on request: leading low from the skíz's own hand lets the XXI win the trick before the skíz
+    // can be played - Pete's report, Dec 2026. The skíz's partner leads tarokks instead: goal.xxi below)
+    if (FLAGS.hunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
       const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
       if (low.length) return lowest(low, []);
+    }
+    // the declarer with a sure-winning tarokk (not an honour) and no king to cash draws trumps rather than
+    // leading a low suit card into an opponent's king (Pete's report, Dec 2026)
+    if (!FLAGS.noDeclDraw && !omni && p === h.declarer && !legal.some(isKing) && unseen.some(v => v > 1)) {
+      // the called tarokk is my partner's, so it doesn't threaten my lead
+      const theirs = unseen.filter(v => !(h.called && isT(h.called) && v === tv(h.called) && !h.alone));
+      const top = theirs.length ? Math.max(...theirs) : 0;
+      const sure = ts.filter(c => !['T1', 'T21', 'T22'].includes(c) && tv(c) > top).sort((a, b) => tv(a) - tv(b));
+      if (sure.length) return sure[0];
     }
     if (!FLAGS.noKeglPlay && !omni) {
       // Kégl: the declarer's partner leads tarokks (low ones, keeping the honours), above all after a trull
@@ -462,6 +473,10 @@ function heuristicPlay(m, p, legal, track) {
     const sure = cheap.filter(c => isLast || topTrump(c));
     return (sure.length ? sure : cheap)[0];
   }
+  // the pagát wins this trick and only allies play after me: bank it while it's safe, unless we're
+  // playing for the ultimó or I have the tarokks to keep it to the end (Pete's report, Dec 2026)
+  if (!FLAGS.noCashPagat && legal.includes('T1') && !goal.ulti && rel !== 'ally' && beats('T1', cur.c, led) && after.length &&
+      after.every(q => rel_(q) === 'ally') && unseen.filter(v => v > 1).length > hand.filter(c => isT(c) && c !== 'T1').length) return 'T1';
   // a pagát kept to the end is nearly always caught: with two tricks left and no ultimó of ours, cash it
   // on a trick it wins now (Pete's report, Dec 2026: Zsolt kept it for the last trick and lost it)
   if (!FLAGS.noCashPagat && legal.includes('T1') && pl.trickNo >= 8 && !goal.ulti && rel !== 'ally' && beats('T1', cur.c, led) &&
@@ -483,7 +498,9 @@ function heuristicPlay(m, p, legal, track) {
     // anything that wins when our side plays for a double game or volát (Pete's report, Dec 2026: Mitz
     // kept ducking under his partner's small tarokks and the defenders took the tricks)
     var cover = !FLAGS.noCover && (!omni || goal.big) && after.some(q => rel_(q) !== 'ally') &&
-      (winners.some(c => topTrump(c) && !['T1', 'T21', 'T22'].includes(c)) || (goal.big && winners.length));
+      (winners.some(c => topTrump(c) && !['T1', 'T21', 'T22'].includes(c)) || (goal.big && winners.length) ||
+       // a king in the trick: take it with a tarokk only the skíz could beat (Pete's report, Dec 2026)
+       (tr.some(x => isKing(x.c)) && winners.some(c => isT(c) && !['T1', 'T21', 'T22'].includes(c) && unseen.every(v => v === 22 || v < tv(c)))));
     if (!cover && !(track && FLAGS.cover && after.some(q => rel_(q) !== 'ally') && winners.length)) return lowest(legal, keep.concat(['T22']));
   }
   const relW = rel === 'ally' ? (cover ? 'enemy' : 'unknown') : rel;
@@ -720,6 +737,10 @@ function proPlay(m, p, legal, budget, ms) {
       [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
     legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
   { const dp = drawPagatLead(h, p, legal, unseenTarokks(h, p)); if (dp) total[legal.indexOf(dp)] += used * 4; }
+  // never lead the pagát while anyone else may hold a tarokk, unless it's our ultimó: the play-outs keep
+  // a doomed pagát too long and over-rate getting rid of it this way (Pete's report, Dec 2026)
+  if (!FLAGS.noPagatLeadGuard && !h.play.trick.length && legal.includes('T1') && legal.length > 1 && !h.items[h.side[p] + ':ultimo'] &&
+      unseenTarokks(h, p).some(v => v > 1)) total[legal.indexOf('T1')] -= used * 10;
   // An ally already holds the trick and my tarokk wouldn't take it: near-ties go to the lower tarokk,
   // keeping the high ones for later (Pete's report, Dec 2026)
   if (!FLAGS.noLowTie && h.play.trick.length) {

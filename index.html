@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-oOa/YdcJLWDF9Pu0niFbmvkGktnMaDXFdqJw7ge5jSE=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-/jWNGjfjkBrL7s+EZsZemTrbrN3+JCJEAZKnn98URwQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdbrXR+pJ46urp2Q2Z9921fQTRGB6Q61Mv1RzwMWluM=' 'sha256-6DnHK2ib7L3JvPP6CxIa1WXsybhkSohQ3TQxX60U/zk=' 'sha256-sCBq60Sc0Wysmw8cODEy3baCl4cKVMmth0zgktG3cRE=' 'sha256-k6V49WiTzU4M1rB+pccHuq+UoKnlxLRZW0HEw5pKt4I=' 'sha256-3lYUBtYVNgrzntQBU6wcKxcnCmaRLcp0IFLq9NJhBEw=' 'sha256-LyUItYzAKIQBLxOp1vvaY2GQmpeJIg4gg+FxO/1PZQU=' 'sha256-/jWNGjfjkBrL7s+EZsZemTrbrN3+JCJEAZKnn98URwQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; manifest-src 'none'; frame-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d0a0e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231E1B16%22%2F%3E%3Cg%20transform%3D%22rotate(-14%2016%2017)%22%3E%3Crect%20x%3D%226.2%22%20y%3D%225.4%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23A3202A%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.1%22%2F%3E%3Crect%20x%3D%228.3%22%20y%3D%227.5%22%20width%3D%229.8%22%20height%3D%2216.3%22%20rx%3D%221.2%22%20fill%3D%22none%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%220.6%22%20opacity%3D%220.7%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%2016%2017)%22%3E%3Crect%20x%3D%2211.4%22%20y%3D%225.6%22%20width%3D%2214%22%20height%3D%2220.5%22%20rx%3D%222.2%22%20fill%3D%22%23F3E7C9%22%20stroke%3D%22%23C9A227%22%20stroke-width%3D%221.3%22%2F%3E%3Cg%20fill%3D%22%23A3202A%22%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%2218.9%22%20rx%3D%223.5%22%20ry%3D%222.7%22%2F%3E%3Ccircle%20cx%3D%2214.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2213.5%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2221.9%22%20cy%3D%2215.5%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -1649,9 +1649,20 @@ function heuristicPlay(m, p, legal, track) {
     const drawP = drawPagatLead(h, p, legal, unseen);
     if (drawP) return drawP;
     // hunting the XXI: with the skíz and tarokks to spare, lead low tarokks until the XXI has to come out
-    if (!FLAGS.noHunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
+    // (only on request: leading low from the skíz's own hand lets the XXI win the trick before the skíz
+    // can be played - Pete's report, Dec 2026. The skíz's partner leads tarokks instead: goal.xxi below)
+    if (FLAGS.hunt21 && hand.includes('T22') && unseen.includes(21) && ts.filter(c => c !== 'T22' && c !== 'T1').length >= (goal.xxi ? 1 : 3)) {
       const low = ts.filter(c => c !== 'T22' && c !== 'T1' && c !== 'T21');
       if (low.length) return lowest(low, []);
+    }
+    // the declarer with a sure-winning tarokk (not an honour) and no king to cash draws trumps rather than
+    // leading a low suit card into an opponent's king (Pete's report, Dec 2026)
+    if (!FLAGS.noDeclDraw && !omni && p === h.declarer && !legal.some(isKing) && unseen.some(v => v > 1)) {
+      // the called tarokk is my partner's, so it doesn't threaten my lead
+      const theirs = unseen.filter(v => !(h.called && isT(h.called) && v === tv(h.called) && !h.alone));
+      const top = theirs.length ? Math.max(...theirs) : 0;
+      const sure = ts.filter(c => !['T1', 'T21', 'T22'].includes(c) && tv(c) > top).sort((a, b) => tv(a) - tv(b));
+      if (sure.length) return sure[0];
     }
     if (!FLAGS.noKeglPlay && !omni) {
       // Kégl: the declarer's partner leads tarokks (low ones, keeping the honours), above all after a trull
@@ -1705,6 +1716,10 @@ function heuristicPlay(m, p, legal, track) {
     const sure = cheap.filter(c => isLast || topTrump(c));
     return (sure.length ? sure : cheap)[0];
   }
+  // the pagát wins this trick and only allies play after me: bank it while it's safe, unless we're
+  // playing for the ultimó or I have the tarokks to keep it to the end (Pete's report, Dec 2026)
+  if (!FLAGS.noCashPagat && legal.includes('T1') && !goal.ulti && rel !== 'ally' && beats('T1', cur.c, led) && after.length &&
+      after.every(q => rel_(q) === 'ally') && unseen.filter(v => v > 1).length > hand.filter(c => isT(c) && c !== 'T1').length) return 'T1';
   // a pagát kept to the end is nearly always caught: with two tricks left and no ultimó of ours, cash it
   // on a trick it wins now (Pete's report, Dec 2026: Zsolt kept it for the last trick and lost it)
   if (!FLAGS.noCashPagat && legal.includes('T1') && pl.trickNo >= 8 && !goal.ulti && rel !== 'ally' && beats('T1', cur.c, led) &&
@@ -1726,7 +1741,9 @@ function heuristicPlay(m, p, legal, track) {
     // anything that wins when our side plays for a double game or volát (Pete's report, Dec 2026: Mitz
     // kept ducking under his partner's small tarokks and the defenders took the tricks)
     var cover = !FLAGS.noCover && (!omni || goal.big) && after.some(q => rel_(q) !== 'ally') &&
-      (winners.some(c => topTrump(c) && !['T1', 'T21', 'T22'].includes(c)) || (goal.big && winners.length));
+      (winners.some(c => topTrump(c) && !['T1', 'T21', 'T22'].includes(c)) || (goal.big && winners.length) ||
+       // a king in the trick: take it with a tarokk only the skíz could beat (Pete's report, Dec 2026)
+       (tr.some(x => isKing(x.c)) && winners.some(c => isT(c) && !['T1', 'T21', 'T22'].includes(c) && unseen.every(v => v === 22 || v < tv(c)))));
     if (!cover && !(track && FLAGS.cover && after.some(q => rel_(q) !== 'ally') && winners.length)) return lowest(legal, keep.concat(['T22']));
   }
   const relW = rel === 'ally' ? (cover ? 'enemy' : 'unknown') : rel;
@@ -1963,6 +1980,10 @@ function proPlay(m, p, legal, budget, ms) {
       [0, 1, 2, 3].some(q => h.ann.declared[q] >= 8 && q !== p && relation(h, p, q) === 'enemy'))
     legal.forEach((c, k) => { if (isT(c)) total[k] -= used * 3; });
   { const dp = drawPagatLead(h, p, legal, unseenTarokks(h, p)); if (dp) total[legal.indexOf(dp)] += used * 4; }
+  // never lead the pagát while anyone else may hold a tarokk, unless it's our ultimó: the play-outs keep
+  // a doomed pagát too long and over-rate getting rid of it this way (Pete's report, Dec 2026)
+  if (!FLAGS.noPagatLeadGuard && !h.play.trick.length && legal.includes('T1') && legal.length > 1 && !h.items[h.side[p] + ':ultimo'] &&
+      unseenTarokks(h, p).some(v => v > 1)) total[legal.indexOf('T1')] -= used * 10;
   // An ally already holds the trick and my tarokk wouldn't take it: near-ties go to the lower tarokk,
   // keeping the high ones for later (Pete's report, Dec 2026)
   if (!FLAGS.noLowTie && h.play.trick.length) {
