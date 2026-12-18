@@ -212,6 +212,14 @@ const REPORTS = [
     pos: () => reportPosition('pete-13.txt', 22), seat: 1, ok: c => ['T18', 'T21', 'T22'].includes(c) },
   { name: 'Pete 13: no kontra on four kings against 8 declared tarokks', levels: ['intermediate', 'seasoned', 'pro'],
     pos: () => reportPosition('pete-13.txt', 17), seat: 3, ok: a => !(a.kontras || []).includes('D:kings4') },
+  { name: 'Pete 15: a king in the trick and an opponent to come: take it with a high tarokk', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-15.txt', 23), seat: 1, ok: c => ['T19', 'T22'].includes(c) },
+  { name: 'Pete 16: declarer draws tarokks with a sure winner instead of leading a low club', levels: ['intermediate', 'seasoned'],
+    pos: () => reportPosition('pete-16.txt', 25), seat: 1, ok: c => E.isT(c) },
+  { name: 'Pete 17: the skíz holder doesn\'t open with a tarokk, nor with the pagát', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-17.txt', 15), seat: 3, ok: c => !E.isT(c) },
+  { name: 'Pete 17: the partner holds the trick after me: bank the doomed pagát', levels: ['intermediate', 'seasoned', 'pro'],
+    pos: () => reportPosition('pete-17.txt', 37), seat: 3, ok: c => c === 'T1' },
 ];
 for (const r of REPORTS) r.search = true;
 
