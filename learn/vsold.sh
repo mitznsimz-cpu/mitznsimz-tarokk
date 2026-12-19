@@ -1,8 +1,10 @@
 #!/bin/sh
 # Today's AI against an earlier version (a git commit), Pro with the game's thinking time, on every core.
-#   sh learn/vsold.sh [commit] [processes] [matches each] [batch]
+#   sh learn/vsold.sh [commit] [processes] [matches each] [batch] [level]
 # Default commit b2e5168: the AI before John McLeod's report fixes and Kégl's advice (16 Dec 2026).
-C=${1:-b2e5168}; P=${2:-8}; N=${3:-20}; B=${4:-1}
+# 1a2dd5c: before Pete's report fixes of 18 Dec. level: pro (default, with thinking time), seasoned, intermediate.
+C=${1:-b2e5168}; P=${2:-8}; N=${3:-20}; B=${4:-1}; L=${5:-pro}
+[ "$L" = pro ] && T=100 || T=0
 N=$(( (N + 1) / 2 * 2 ))
 cd "$(dirname "$0")/.."
 R=$(pwd)
@@ -12,7 +14,7 @@ echo "running $P comparisons of $N matches (10 hands each), today's AI against $
 rm -f /tmp/tarokk-vsold-*.txt
 i=1
 while [ $i -le $P ]; do
-  THINK_MS=100 NO_DOUBLE=1 node vs.js /tmp/tarokk-ai-old.js pro $N 10 $((50000 * B + i * 1000)) > /tmp/tarokk-vsold-$i.txt &
+  THINK_MS=$T NO_DOUBLE=1 node vs.js /tmp/tarokk-ai-old.js $L $N 10 $((50000 * B + i * 1000)) > /tmp/tarokk-vsold-$i.txt &
   i=$((i + 1))
 done
 wait
